@@ -63,9 +63,12 @@ impl AppConfig {
         let desktop_path = autostart_desktop_path();
 
         if self.autostart {
-            // Resolve the path to the currently-running binary
-            let exe = std::env::current_exe()
-                .unwrap_or_else(|_| PathBuf::from("audibian"));
+            // Inside an AppImage current_exe() is /tmp/.mount_XXXX/usr/bin/audibian,
+            // a path that disappears when the app quits. $APPIMAGE is the real file.
+            let exe = std::env::var_os("APPIMAGE")
+                .map(PathBuf::from)
+                .or_else(|| std::env::current_exe().ok())
+                .unwrap_or_else(|| PathBuf::from("audibian"));
 
             let content = format!(
                 "[Desktop Entry]\n\
