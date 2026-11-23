@@ -141,7 +141,7 @@ export default function App() {
   ]
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden font-sans bg-[#101013] text-[#eceade] select-none">
+    <div className="flex flex-col h-full w-full overflow-hidden font-sans bg-[#101013] text-[#eceade] select-none">
       {!pwConnected && (
         <div className="flex items-center justify-center gap-2 py-1.5 px-4 shrink-0 text-xs font-semibold uppercase tracking-wider bg-[#ff6b6e]/[0.12] border-b border-[#ff6b6e]/30 text-[#ff6b6e]">
           <AlertCircle className="w-4 h-4 animate-pulse text-[#ff6b6e]" />
@@ -149,18 +149,18 @@ export default function App() {
         </div>
       )}
 
-      <header className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 shrink-0 min-h-11 border-b border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02]">
-        <div className="flex items-center gap-3 sm:gap-5 min-w-0 flex-wrap">
+      <header className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 shrink-0 min-h-11 border-b border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02]">
+        <div className="flex items-center gap-2 xl:gap-5 min-w-0 flex-1 flex-nowrap">
           <span className="text-sm font-bold tracking-[0.12em] uppercase text-[#45d99a] shrink-0">
             Audibian
           </span>
 
-          <nav className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.09] border border-white/[0.08] overflow-x-auto max-w-full">
+          <nav className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.09] border border-white/[0.08] overflow-x-auto min-w-0">
             {tabs.map(t => (
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`px-2 sm:px-3.5 py-1 rounded-md text-[10px] sm:text-xs font-semibold tracking-wider uppercase transition-all duration-150 outline-none shrink-0 ${
+                className={`px-2 xl:px-3.5 py-1 rounded-md text-[10px] xl:text-xs font-semibold tracking-wider uppercase transition-all duration-150 outline-none shrink-0 ${
                   activeTab === t.id
                     ? 'bg-[#45d99a] text-black shadow-[0_1px_3px_rgba(69,217,154,0.35)]'
                     : 'bg-transparent text-[#9a988c] hover:text-neutral-200'
@@ -172,14 +172,12 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="hidden sm:flex items-center gap-3 text-xs font-mono text-[#9a988c]">
+        <div className="hidden lg:flex items-center gap-3 text-xs font-mono text-[#9a988c]">
           <span>Tauri-Engine v2.0</span>
           <span className="h-3 w-px bg-white/[0.08] inline-block" />
           <span className="flex items-center gap-1.5 text-[#45d99a]">
-            {/* Static, not `animate-pulse`: the app forces
-                WEBKIT_DISABLE_COMPOSITING_MODE, so every frame of a CSS
-                animation is a software repaint. An infinitely pulsing
-                decorative dot costs real CPU for as long as the app is open. */}
+            {/* Static, not `animate-pulse`: a decorative dot is not worth a
+                repaint per frame for as long as the app is open. */}
             <span className="h-1.5 w-1.5 rounded-full bg-[#45d99a] inline-block" />
             online
           </span>

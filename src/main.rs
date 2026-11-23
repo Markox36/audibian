@@ -25,22 +25,13 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 
 fn main() {
-    // WebKitGTK DMA-BUF renderer is broken on many Linux GPU/driver combos
-    // (Mesa + NVIDIA + some Intel stacks), producing a blank window. Disable
-    // it before WebKit initializes. User can override by exporting the var
-    // themselves before launch.
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // SAFETY: set before any WebKit/GTK init below.
-        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1"); }
-    }
-    // Disabling DMABUF alone is not enough on Debian/Wayland when launched
-    // via XDG autostart: WebKit still picks the accelerated compositor before
-    // the session GL context is ready, producing a window with no UI. Force
-    // the non-accelerated path so first paint always succeeds.
-    if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
-        // SAFETY: set before any WebKit/GTK init below.
-        unsafe { std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1"); }
-    }
+    // No WEBKIT_DISABLE_* here on purpose. Both vars are presence-checked by
+    // WebKit, and forcing them pinned every repaint to the CPU: at 2560x1440
+    // with ui_scale 1.33 the level meters ran at 42fps (p95 49ms) against
+    // 62fps (p95 17ms) accelerated, measured with WebKitGTK's MiniBrowser on
+    // this same engine. They were set because WebKit 2.44 on NVIDIA painted a
+    // blank window; 2.54 with the 620 driver renders fine. Export either var
+    // before launch if a GPU/driver combo regresses.
 
     // Windows VST2/VST3 plugins bridged through yabridge need Wine — but
     // yabridge (as of 5.1.1) only works reliably against Wine <= 9.21; Wine
