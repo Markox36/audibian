@@ -196,7 +196,7 @@ export default function MidiChannels() {
           />
           <button
             onClick={handleAddChannel}
-            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#7a638a]/20 hover:border-[#7a638a]/60 hover:text-white text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5"
+            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#7a638a]/20 hover:border-[#7a638a]/60 hover:text-white text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus className="w-3 h-3 text-[#7a638a]" />
             Añadir canal

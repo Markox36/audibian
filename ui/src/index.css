@@ -17,3 +17,7 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.22);
 }
+
+/* Percentages, not vh/vw: the root carries `zoom` (ui_scale) and viewport
+   units are not divided by it, so 100vw * 1.33 overflowed the window. */
+html, #root { height: 100%; width: 100%; }

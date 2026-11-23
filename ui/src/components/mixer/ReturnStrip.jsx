@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Settings, X, GripVertical } from 'lucide-react'
+import { Settings, X, GripVertical, ChevronsRightLeft } from 'lucide-react'
 import { CREAM, FAINT, GREEN, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
@@ -11,7 +11,7 @@ import { CellLabel, StripFrame } from './StripShell'
 const ReturnStrip = React.memo(function ReturnStrip({
   ret,
   faderVal, setFader,
-  onRemoveReturn, onOpenModal,
+  onRemoveReturn, onOpenModal, onCollapse,
   onDragStart, onDragOver, onDragLeave, onDragEnd, onDrop,
   isDragging, isDragOverTarget,
   soloActive, onSoloToggle,
@@ -66,6 +66,15 @@ const ReturnStrip = React.memo(function ReturnStrip({
           style={{ color: RAIL_TEXT }}
         >
           <Settings className="w-3 h-3" />
+        </button>
+        <button
+          onClick={onCollapse}
+          className="shrink-0 hover:text-white transition-colors"
+          style={{ color: RAIL_TEXT }}
+          title="Collapse"
+          aria-label={`Collapse ${ret.name}`}
+        >
+          <ChevronsRightLeft className="w-3 h-3" />
         </button>
       </div>
 

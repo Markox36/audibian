@@ -223,7 +223,7 @@ export default function Soundboard() {
           <button
             onClick={handleAdd}
             disabled={adding}
-            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#45d99a]/15 hover:border-[#45d99a]/60 hover:text-white text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#45d99a]/15 hover:border-[#45d99a]/60 hover:text-white text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Plus className="w-3 h-3 text-[#45d99a]" />
             {adding ? 'Eligiendo…' : 'Añadir sonidos'}
@@ -231,7 +231,7 @@ export default function Soundboard() {
           <button
             onClick={handleStopAll}
             disabled={sounds.length === 0}
-            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#ff6b6e]/15 hover:border-[#ff6b6e]/60 hover:text-[#ff6b6e] text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#ff6b6e]/15 hover:border-[#ff6b6e]/60 hover:text-[#ff6b6e] text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Square className="w-3 h-3" />
             Parar todo

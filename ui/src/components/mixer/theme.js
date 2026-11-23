@@ -20,35 +20,21 @@ export const FAINT     = 'rgba(255, 255, 255, 0.14)'
 
 // Subgrid rows: Input | Sends | Output | Pan | Volume | Meter | Exclude
 //
-// The meter row is clamped rather than a bare `1fr`. As `1fr` it absorbed
-// every spare pixel, so on a maximized window it grew to ~650px of empty
-// meter and made the mixer look oversized. Clamped, it still expands on tall
-// windows and shrinks on short ones, but only between sane bounds.
+// The meter row is the only flexible one: strips fill the panel from the top
+// to the bottom edge and the meter takes whatever the fixed rows leave.
 export const ROW_HEIGHTS = {
   input:   '30px',
   sends:   '64px',
   output:  '30px',
   pan:     '46px',
   volume:  '26px',
-  meter:   'minmax(150px, 1fr)',
+  meter:   'minmax(90px, 1fr)',
   exclude: '40px',
 }
 
-// Height of everything except the meter, gaps and padding included. The grid
-// container caps itself at ROWS_FIXED + METER_MAX so the meter can take the
-// slack on short windows without ballooning on tall ones — as a bare `1fr` it
-// grew to ~650px of empty meter on a maximized window.
-export const ROWS_FIXED = 236 + 24 + 28
-export const METER_MAX = 560
-export const GRID_MAX_HEIGHT = `${ROWS_FIXED + METER_MAX}px`
-
-// Sends row grows with the number of returns: one master chip + one row per
-// send (letter + level slider), 18px each, 4px gaps, 8px padding.
-export const sendsRowHeight = (nReturns) => Math.max(64, 8 + 18 * (nReturns + 1) + 4 * nReturns)
-
-export const gridTemplate = (nReturns) => [
+export const GRID_TEMPLATE = [
   ROW_HEIGHTS.input,
-  `${sendsRowHeight(nReturns)}px`,
+  ROW_HEIGHTS.sends,
   ROW_HEIGHTS.output,
   ROW_HEIGHTS.pan,
   ROW_HEIGHTS.volume,
@@ -56,12 +42,16 @@ export const gridTemplate = (nReturns) => [
   ROW_HEIGHTS.exclude,
 ].join(' ')
 
-// Strips track the window width but stop at both ends, the way the Discord
+// Strips track the panel width but stop at both ends, the way the Discord
 // desktop app compacts down to a floor and then refuses to shrink further.
-// Below the floor the grid scrolls horizontally instead of crushing the
-// controls — 92px is the width at which mute, solo and remove still fit.
-export const STRIP_WIDTH = 'clamp(112px, 8vw, 160px)'
-export const RAIL_WIDTH  = 'clamp(58px, 5vw, 78px)'
+// Below the floor the input block scrolls horizontally instead of crushing
+// the controls — 116px is the width at which the name still reads next to
+// mono, config and collapse. cqw, not vw: the root carries `zoom`
+// (ui_scale), which vw ignores.
+export const STRIP_WIDTH = 'clamp(116px, 9cqw, 150px)'
+export const RAIL_WIDTH  = 'clamp(58px, 5cqw, 78px)'
+// A collapsed strip keeps only its name and level bars.
+export const COLLAPSED_WIDTH = '34px'
 
 export const DB_TICKS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54]
 
