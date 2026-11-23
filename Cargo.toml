@@ -40,6 +40,13 @@ midir = "0.11"
 
 vst3-host = "0.4"
 
+[profile.dev]
+# Less debuginfo = far less RAM/IO at link time; deps need none.
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [package.metadata.deb]
 maintainer = "Markox36 <kenabotai@outlook.com>"
 copyright = "2026, Markox36 <kenabotai@outlook.com>"

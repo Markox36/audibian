@@ -4,6 +4,9 @@ DATADIR := $(PREFIX)/share
 
 ICON_SIZES := 16 24 32 48 64 128 256
 
+# Throttle builds so the desktop stays responsive (cargo jobs capped in .cargo/config.toml).
+LOW := nice -n 10 ionice -c2 -n7
+
 .PHONY: all build ui release dev run kill install uninstall install-autostart uninstall-autostart install-systemd uninstall-systemd icons deb rpm arch arch-docker appimage clean
 
 # ── Build ──────────────────────────────────────────────────────────────────
@@ -11,16 +14,16 @@ ICON_SIZES := 16 24 32 48 64 128 256
 all: build
 
 build:
-	cargo build
+	$(LOW) cargo build
 
 # The UI bundle must exist before cargo runs: tauri-build resolves
 # `frontendDist: ui/dist` at compile time, and ui/dist is not in the
 # repository. A stale bundle silently ships old assets, so always rebuild.
 ui:
-	cd ui && pnpm install --frozen-lockfile && pnpm run build
+	cd ui && $(LOW) pnpm install --frozen-lockfile && $(LOW) pnpm run build
 
 release: ui
-	cargo build --release --features custom-protocol
+	$(LOW) cargo build --release --features custom-protocol
 
 # ── Run ────────────────────────────────────────────────────────────────────
 # `make dev`  — hot-reload workflow. Spawns vite via tauri.conf.json's
@@ -38,7 +41,7 @@ kill:
 	@sleep 0.3
 
 dev: kill
-	cargo tauri dev
+	$(LOW) cargo tauri dev
 
 # `release` rebuilds the UI bundle first, so the webview always serves the
 # current assets rather than a stale ui/dist.
