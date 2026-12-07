@@ -1,13 +1,11 @@
 # Audibian
 
-![Audibian banner](banner.png)
+![Audibian mixer](docs/mixer.png)
 
 **Audibian** is an open-source desktop audio management application for Linux, built with **Rust and Tauri 2** (WebKitGTK shell, React frontend).  
 It provides a routing matrix, a full mixer with sends and returns, per-strip EQ, noise suppression, a soundboard, MIDI plugin hosting and persistent audio profiles — all on top of **PipeWire**.
 
 Tested on **Debian 13 (Trixie)** with PipeWire ≥ 1.2.
-
-![Audibian mixer](docs/mixer.png)
 
 ## Table of contents
 
