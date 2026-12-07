@@ -7,7 +7,7 @@ ICON_SIZES := 16 24 32 48 64 128 256
 # Throttle builds so the desktop stays responsive (cargo jobs capped in .cargo/config.toml).
 LOW := nice -n 10 ionice -c2 -n7
 
-.PHONY: all build ui release dev run kill install uninstall install-autostart uninstall-autostart install-systemd uninstall-systemd icons deb rpm arch arch-docker appimage clean
+.PHONY: all build ui release dev run kill install uninstall install-autostart uninstall-autostart install-systemd uninstall-systemd icons deb rpm arch arch-docker appimage clean denoiser-vst3 install-denoiser
 
 # ── Build ──────────────────────────────────────────────────────────────────
 
@@ -47,6 +47,23 @@ dev: kill
 # current assets rather than a stale ui/dist.
 run: kill release
 	./target/release/audibian
+
+# ── Denoiser plugin (VST3) ─────────────────────────────────────────────────
+# Separate crate under plugins/denoiser/ with its own target dir. Building it needs
+# the X11/XCB dev headers for the egui editor (libx11-xcb-dev,
+# libxcb-icccm4-dev, libxcb-dri2-0-dev, libxcb-xfixes0-dev, libxcb-shape0-dev,
+# libxcb-xkb-dev, libxcb-keysyms1-dev, libxcb-util-dev, libgl-dev).
+DENOISER_BUNDLE := plugins/denoiser/target/release/Audibian_Denoiser.vst3
+
+denoiser-vst3:
+	cd plugins/denoiser && $(LOW) cargo build --release
+	mkdir -p $(DENOISER_BUNDLE)/Contents/x86_64-linux
+	cp plugins/denoiser/target/release/libaudibian_denoiser.so $(DENOISER_BUNDLE)/Contents/x86_64-linux/Audibian_Denoiser.so
+
+install-denoiser: denoiser-vst3
+	mkdir -p $(HOME)/.vst3
+	rm -rf $(HOME)/.vst3/Audibian_Denoiser.vst3
+	cp -r $(DENOISER_BUNDLE) $(HOME)/.vst3/
 
 # ── Icons (PNG from SVG — requires rsvg-convert or inkscape) ───────────────
 

@@ -1,0 +1,22 @@
+[package]
+name = "audibian-denoiser"
+version = "0.1.0"
+edition = "2021"
+description = "VST3 denoiser: learned-profile spectral subtraction + RNNoise"
+license = "GPL-3.0"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", default-features = false, features = ["vst3"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+nnnoiseless = { version = "0.5", default-features = false }
+realfft = "3"
+
+# Own workspace root: keeps this crate's lockfile and target dir apart from the app's.
+[workspace]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
