@@ -7,6 +7,22 @@ It provides a routing matrix, a full mixer with sends and returns, per-strip EQ,
 
 Tested on **Debian 13 (Trixie)** with PipeWire ≥ 1.2.
 
+![Audibian mixer](docs/mixer.png)
+
+## Table of contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+  - [Matrix](#matrix) · [Mixer](#mixer) · [Soundboard](#soundboard) · [MIDI](#midi) · [Strip effects](#strip-effects-mixer) · [Denoiser plugin](#denoiser-plugin-vst3) · [Profiles](#profiles) · [Settings](#settings)
+- [Configuration files](#configuration-files)
+- [Architecture](#architecture)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
+
 ---
 
 ## Features
@@ -130,7 +146,7 @@ make arch       # PKGBUILD under packaging/arch
 
 ## Usage
 
-The window is organised in tabs: **Matrix · Mixer · Soundboard · MIDI · Effects · Profiles · ⚙**.
+The window is organised in tabs: **Matrix · Mixer · Soundboard · Profiles · ⚙**. MIDI channels and strip effects (denoise, gate, EQ, VST3) live inside the Mixer.
 
 ### Matrix
 
@@ -192,13 +208,6 @@ bridged plugins are ordinary native `.vst3` bundles once synced (they land in
 > mv extract/opt/wine-devel ~/.local/share/audibian/wine-yabridge
 > ```
 > No `sudo`/root needed — `.deb` files are just extracted, not installed.
-
-### Effects
-
-1. Select a **sink** from the drop-down.
-2. Adjust the 5-band EQ by dragging the nodes on the response curve (wheel =
-   Q, arrow keys = frequency/gain) or editing the band table.
-3. Apply — a virtual sink `audibian-eq-<name>` appears; route your apps to it.
 
 ### Strip effects (Mixer)
 
@@ -326,8 +335,8 @@ src/
 plugins/denoiser/            # Audibian Denoiser VST3 (nih-plug): dsp.rs + plugin wrapper
 
 ui/                          # React frontend (vite + Tailwind)
-└── src/components/          # Matrix, Mixer, Soundboard, MidiChannels,
-                             # Effects, Profiles, Settings
+└── src/components/          # Matrix, Mixer (strips, FX/plugin footers),
+                             # Soundboard, Profiles, Settings, StatusBar
 ```
 
 **Event flow:** PipeWire registry events arrive on a background thread
