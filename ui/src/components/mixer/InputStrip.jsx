@@ -6,6 +6,7 @@ import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
 import { StripFrame } from './StripShell'
+import { isFxActive } from './fxParams'
 
 
 const InputStrip = React.memo(function InputStrip({
@@ -16,6 +17,7 @@ const InputStrip = React.memo(function InputStrip({
   isDragging, isDragOverTarget,
   soloActive, onSoloToggle,
   onMonoToggle, onError, onFaderDrag,
+  fxSelected, onSelectFx,
 }) {
   const accent = ch.color || autoColor(ch.id)
   const faderKey = `in-${ch.id}`
@@ -86,6 +88,20 @@ const InputStrip = React.memo(function InputStrip({
           title={ch.mono ? 'Disable mono input' : 'Enable mono input'}
         >
           MONO
+        </button>
+        <button
+          onClick={() => onSelectFx(ch.id)}
+          aria-label={`Efectos de ${ch.name}`}
+          aria-pressed={fxSelected}
+          className="shrink-0 text-[7px] font-bold leading-none tracking-tight px-1 py-1 rounded-sm transition-colors"
+          style={{
+            backgroundColor: fxSelected ? GREEN : 'transparent',
+            color: fxSelected ? 'black' : isFxActive(ch.fx) ? GREEN : RAIL_TEXT,
+            border: `1px solid ${fxSelected || isFxActive(ch.fx) ? GREEN : FAINT}`,
+          }}
+          title="Efectos (denoise, gate, EQ, VST3)"
+        >
+          FX
         </button>
         <button
           onClick={() => onOpenModal({ id: ch.id, isInput: true, name: ch.name, color: accent })}

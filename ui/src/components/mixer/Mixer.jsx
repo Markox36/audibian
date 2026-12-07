@@ -9,6 +9,7 @@ import { HeaderRail } from './HeaderRail'
 import { InputStrip } from './InputStrip'
 import { MasterStrip } from './MasterStrip'
 import { MidiStrip } from './MidiStrip'
+import { FxFooter } from './FxFooter'
 import { PluginFooter } from './PluginFooter'
 import { ReturnStrip } from './ReturnStrip'
 
@@ -39,6 +40,8 @@ export default function Mixer({ graph }) {
   const [draggedInfo, setDraggedInfo] = useState(null)
   const [dragOverId, setDragOverId] = useState(null)
   const [selectedMidiId, setSelectedMidiId] = useState(null)
+  // Input strip whose effects panel is open. Shares the bottom slot with the MIDI plugin footer.
+  const [selectedFxId, setSelectedFxId] = useState(null)
   const [loadedMidiIds, setLoadedMidiIds] = useState(new Set())
   // Collapsed strips, by `in-|midi-|ret-` key. Kept in localStorage so the
   // compact view survives a restart; it is a view preference, not audio state.
@@ -226,6 +229,16 @@ export default function Mixer({ graph }) {
   const sortedReturns = useMemo(() => config.return_channels.slice().sort((a, b) => a.order - b.order), [config.return_channels])
   const sortedMidi = useMemo(() => (config.midi_channels || []).slice().sort((a, b) => a.order - b.order), [config.midi_channels])
   const selectedMidiChannel = sortedMidi.find(c => c.id === selectedMidiId) || null
+  const selectedFxChannel = config.input_channels.find(c => c.id === selectedFxId) || null
+  const selectFx = useCallback((id) => {
+    setSelectedMidiId(null)
+    setSelectedFxId(sel => sel === id ? null : id)
+  }, [])
+  // The footer owns the live params; this keeps the config copy in step so
+  // reselecting the strip does not bring back stale ones.
+  const onFxSaved = useCallback((id, fx) => {
+    setConfig(c => ({ ...c, input_channels: c.input_channels.map(ch => ch.id === id ? { ...ch, fx } : ch) }))
+  }, [])
 
   if (loading) {
     return (
@@ -349,6 +362,8 @@ export default function Mixer({ graph }) {
                 onMonoToggle={handleMonoToggle}
                 onError={handleError}
                 onFaderDrag={onFaderDrag}
+                fxSelected={selectedFxId === ch.id}
+                onSelectFx={selectFx}
               />
             ))}
 
@@ -368,7 +383,7 @@ export default function Mixer({ graph }) {
                 sends={config.sends}
                 loaded={loadedMidiIds.has(ch.id)}
                 selected={selectedMidiId === ch.id}
-                onSelect={() => setSelectedMidiId(sel => sel === ch.id ? null : ch.id)}
+                onSelect={() => { setSelectedFxId(null); setSelectedMidiId(sel => sel === ch.id ? null : ch.id) }}
                 faderVal={getFader(`midi-${ch.id}`)}
                 setFader={setFader}
                 onRemove={handleMidiRemove}
@@ -478,6 +493,15 @@ export default function Mixer({ graph }) {
           />
         </div>
       </div>
+
+      {selectedFxChannel && (
+        <FxFooter
+          channel={selectedFxChannel}
+          onClose={() => setSelectedFxId(null)}
+          onSaved={onFxSaved}
+          onError={handleError}
+        />
+      )}
 
       <PluginFooter
         channel={selectedMidiChannel}
