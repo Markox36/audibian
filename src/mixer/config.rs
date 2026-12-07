@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 use crate::audio::eq::EqBand;
+use crate::audio::strip_fx::FxParams;
 
 fn default_true() -> bool { true }
 fn default_scale() -> f32 { 1.0 }
@@ -44,8 +45,9 @@ pub struct InputChannel {
     pub app_match_rules: Vec<String>,
     #[serde(default)]
     pub is_default: bool,
+    /// Effect chain between the strip's hardware source and its sink.
     #[serde(default)]
-    pub eq: Option<StripEq>,
+    pub fx: Option<FxParams>,
     /// Marks the soundboard strip. Auto-provisioned at startup, cannot be
     /// removed via UI. Plays uploaded sounds through this dedicated sink so
     /// the user can route every soundboard sound from one mixer strip.
@@ -230,7 +232,7 @@ impl MixerConfig {
             muted: false,
             app_match_rules: Vec::new(),
             is_default: false,
-            eq: None,
+            fx: None,
             is_soundboard: true,
         });
         true

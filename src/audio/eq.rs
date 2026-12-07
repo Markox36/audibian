@@ -6,7 +6,7 @@
 //! remaining caller and was deleted.
 
 /// One parametric EQ band.
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EqBand {
     pub filter_type: FilterTypeSerial,
     /// Center/corner frequency in Hz

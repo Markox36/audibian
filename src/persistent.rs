@@ -1,5 +1,5 @@
 //! Persistent state restoration — recreates every virtual sink, return bus,
-//! source loopback, send, master, EQ filter-chain and per-strip volume from
+//! source loopback, send, master and per-strip volume from
 //! the on-disk MixerConfig.
 //!
 //! Called from two places:
@@ -10,7 +10,6 @@
 
 use std::collections::HashMap;
 
-use crate::audio::strip_eq::StripEqInstance;
 use crate::commands;
 use crate::mixer::MixerConfig;
 
@@ -22,12 +21,15 @@ pub struct RestoredModules {
     pub return_module_ids: HashMap<u32, Vec<u32>>,
     pub send_module_ids: HashMap<(u32, u32), u32>,
     pub input_source_ids: HashMap<u32, u32>,
-    pub strip_eq_instances: HashMap<String, StripEqInstance>,
 }
 
 /// Recreate every audibian_* module described by `cfg` via pactl.
 /// Idempotent: cleans up stale audibian_* modules first.
-pub fn apply_persistent_state(cfg: &MixerConfig) -> RestoredModules {
+///
+/// `with_fx` is true when the caller will start the strips' FX chains itself
+/// (the GUI): those strips get no plain loopback. Headless mode passes false,
+/// because an FX chain cannot outlive the process.
+pub fn apply_persistent_state(cfg: &MixerConfig, with_fx: bool) -> RestoredModules {
     // Wipe legacy static drop-in so the next pipewire restart does not
     // resurrect ghost null-sinks that shadow our runtime modules.
     commands::write_pipewire_conf(&[]);
@@ -96,6 +98,9 @@ pub fn apply_persistent_state(cfg: &MixerConfig) -> RestoredModules {
 
     // Source loopbacks (hw mic → input strip).
     for ch in &cfg.input_channels {
+        if ch.fx.as_ref().is_some_and(|p| with_fx && p.is_active()) {
+            continue;
+        }
         if let Some(src) = &ch.source_name {
             if let Some(mid) = commands::create_source_loopback(src, &ch.sink_name, ch.mono) {
                 out.input_source_ids.insert(ch.id, mid);
@@ -116,17 +121,6 @@ pub fn apply_persistent_state(cfg: &MixerConfig) -> RestoredModules {
         cfg.master_pan,
         cfg.master_muted,
     );
-
-    // Per-strip EQ filter-chains. NOTE: each StripEqInstance owns a child
-    // pipewire process. In headless --apply-persistent mode the caller must
-    // `mem::forget` the returned map so Drop doesn't kill these on exit.
-    for ch in &cfg.input_channels {
-        if let Some(eq) = ch.eq.as_ref().filter(|e| e.enabled) {
-            if let Some(inst) = crate::audio::strip_eq::start_strip_eq(&ch.sink_name, &eq.bands, 48000) {
-                out.strip_eq_instances.insert(commands::strip_key(true, ch.id), inst);
-            }
-        }
-    }
 
     out
 }

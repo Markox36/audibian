@@ -3,6 +3,7 @@ use log::debug;
 
 use crate::audio::eq::EqBand;
 use crate::audio::effects;
+use crate::audio::strip_fx::{FxParams, StripFx};
 use crate::audio::{AudioGraph, PwCommand, PwThread};
 use crate::mixer::{InputChannel, MidiChannel, MidiPlugin, ReturnChannel};
 use crate::proc::CommandExt;
@@ -68,31 +69,6 @@ pub fn get_eq_target(state: State<AppState>) -> Option<String> {
 }
 
 // ---------------------------------------------------------------------------
-// Noise Suppression
-// ---------------------------------------------------------------------------
-
-#[tauri::command(async)]
-pub fn start_ns(state: State<AppState>, source_name: String) {
-    let mut ns = state.ns_instances.lock().unwrap();
-    if !ns.contains_key(&source_name) {
-        if let Some(inst) = effects::start_noise_suppression(&source_name) {
-            ns.insert(source_name, inst);
-        }
-    }
-}
-
-#[tauri::command(async)]
-pub fn stop_ns(state: State<AppState>, source_name: String) {
-    let mut ns = state.ns_instances.lock().unwrap();
-    ns.remove(&source_name);
-}
-
-#[tauri::command(async)]
-pub fn get_ns_active(state: State<AppState>) -> Vec<String> {
-    state.ns_instances.lock().unwrap().keys().cloned().collect()
-}
-
-// ---------------------------------------------------------------------------
 // Profiles
 // ---------------------------------------------------------------------------
 
@@ -129,10 +105,15 @@ pub fn apply_profile_cmd(state: State<AppState>, name: String) -> usize {
     drop(graph);
 
     if let Some(snap) = &profile.mixer_snapshot {
-        {
+        let changed: Vec<u32> = {
             let mut cfg = state.mixer_config.lock().unwrap();
+            let before: Vec<_> = cfg.input_channels.iter().map(|c| c.fx.clone()).collect();
             snap.apply_to(&mut cfg);
             cfg.save();
+            cfg.input_channels.iter().zip(before).filter(|(c, old)| c.fx != *old).map(|(c, _)| c.id).collect()
+        };
+        for id in changed {
+            sync_input_feed(&state, id);
         }
         apply_mixer_snapshot_runtime(&state);
     }
@@ -335,7 +316,7 @@ pub fn add_input_channel(state: State<AppState>, name: String) {
             muted: false,
             app_match_rules: Vec::new(),
             is_default: false,
-            eq: None,
+            fx: None,
             is_soundboard: false,
         });
         cfg.save();
@@ -408,12 +389,8 @@ pub fn remove_input_channel(state: State<AppState>, id: u32) {
         }
     }
 
-    // Unload source loopback if any
-    if let Some(mid) = state.input_source_ids.lock().unwrap().remove(&id) {
-        std::process::Command::new("pactl")
-            .args(["unload-module", &mid.to_string()])
-            .spawn_detached();
-    }
+    // Unload the source feed (loopback or FX chain) if any.
+    stop_input_feed(&state, id);
 
     // Unload all send loopbacks where this channel is the input
     {
@@ -831,59 +808,26 @@ pub fn set_mute(node_name: String, muted: bool) {
 
 #[tauri::command(async)]
 pub fn set_input_source(state: State<AppState>, id: u32, source_name: Option<String>) {
-    let (sink_name, mono) = {
+    {
         let mut cfg = state.mixer_config.lock().unwrap();
-        let mono = cfg.input_channels.iter().find(|c| c.id == id).map(|c| c.mono).unwrap_or(false);
-        let sink = cfg.input_channels.iter().find(|c| c.id == id).map(|c| c.sink_name.clone());
         if let Some(ch) = cfg.input_channels.iter_mut().find(|c| c.id == id) {
-            ch.source_name = source_name.clone();
+            ch.source_name = source_name;
         }
         cfg.save();
-        (sink, mono)
-    };
-
-    // Unload existing source loopback
-    if let Some(mid) = state.input_source_ids.lock().unwrap().remove(&id) {
-        std::process::Command::new("pactl")
-            .args(["unload-module", &mid.to_string()])
-            .spawn_detached();
     }
-
-    // Create new source loopback if source and sink exist
-    if let (Some(src), Some(sink)) = (source_name, sink_name) {
-        if let Some(mid) = create_source_loopback(&src, &sink, mono) {
-            debug!("Created source loopback {} → {} (mono={}) as module {}", src, sink, mono, mid);
-            state.input_source_ids.lock().unwrap().insert(id, mid);
-        }
-    }
+    sync_input_feed(&state, id);
 }
 
 #[tauri::command(async)]
 pub fn set_input_mono(state: State<AppState>, id: u32, mono: bool) {
-    let (source_name, sink_name) = {
+    {
         let mut cfg = state.mixer_config.lock().unwrap();
         if let Some(ch) = cfg.input_channels.iter_mut().find(|c| c.id == id) {
             ch.mono = mono;
         }
         cfg.save();
-        let ch = cfg.input_channels.iter().find(|c| c.id == id);
-        let src = ch.and_then(|c| c.source_name.clone());
-        let sink = ch.map(|c| c.sink_name.clone());
-        (src, sink)
-    };
-
-    // Reload source loopback with new mono setting
-    if let Some(mid) = state.input_source_ids.lock().unwrap().remove(&id) {
-        std::process::Command::new("pactl")
-            .args(["unload-module", &mid.to_string()])
-            .spawn_detached();
     }
-    if let (Some(src), Some(sink)) = (source_name, sink_name) {
-        if let Some(mid) = create_source_loopback(&src, &sink, mono) {
-            debug!("Reloaded source loopback {} → {} (mono={}) as module {}", src, sink, mono, mid);
-            state.input_source_ids.lock().unwrap().insert(id, mid);
-        }
-    }
+    sync_input_feed(&state, id);
 }
 
 #[tauri::command(async)]
@@ -975,118 +919,99 @@ pub fn set_global_scale(state: State<AppState>, scale: f32) {
 }
 
 // ---------------------------------------------------------------------------
-// Per-strip EQ (filter-chain) + routing relink
+// Input strip feed: hardware source → strip sink, plain or through an FX chain
 // ---------------------------------------------------------------------------
 
-/// Effective monitoring source name for an input strip, given its EQ state.
-fn input_source_for(ch: &crate::mixer::InputChannel) -> String {
-    match &ch.eq {
-        Some(eq) if eq.enabled => crate::audio::strip_eq::StripEqInstance::source_name_for(&ch.sink_name),
-        _ => format!("{}.monitor", ch.sink_name),
+/// Remove whatever currently carries the strip's source into its sink.
+fn stop_input_feed(state: &AppState, id: u32) {
+    if let Some(mid) = state.input_source_ids.lock().unwrap().remove(&id) {
+        std::process::Command::new("pactl")
+            .args(["unload-module", &mid.to_string()])
+            .spawn_detached();
     }
+    // Dropped outside the map lock: it joins the chain's thread and saves plugin state.
+    let chain = state.strip_fx.lock().unwrap().remove(&id);
+    drop(chain);
 }
 
-/// Tear down all current outbound links/loopbacks of an input strip, then
-/// recreate them sourcing from `source_name`. Sends keep their stored level.
-fn regenerate_input_routing(state: &AppState, ch_id: u32) {
-    let (sink_name, source_name, send_to_master, sends_for_strip) = {
+/// Start the feed for an input strip: an FX chain when the strip has an
+/// active one, otherwise (or if the chain cannot start) a plain loopback.
+/// The caller must have stopped the previous feed.
+pub(crate) fn start_input_feed(
+    source: &str,
+    sink: &str,
+    mono: bool,
+    fx: Option<&FxParams>,
+) -> (Option<StripFx>, Option<u32>) {
+    if let Some(params) = fx.filter(|p| p.is_active()) {
+        if let Some(chain) = StripFx::start(source, sink, mono, params.clone()) {
+            return (Some(chain), None);
+        }
+        log::warn!("FX chain for '{sink}' did not start; using a plain loopback");
+    }
+    (None, create_source_loopback(source, sink, mono))
+}
+
+/// Recreate a strip's feed from its stored config.
+pub(crate) fn sync_input_feed(state: &AppState, id: u32) {
+    let (source, sink, mono, fx) = {
         let cfg = state.mixer_config.lock().unwrap();
-        let ch = match cfg.input_channels.iter().find(|c| c.id == ch_id) {
-            Some(c) => c.clone(),
-            None => return,
-        };
-        let sends: Vec<(u32, String, f32)> = cfg.sends.iter()
-            .filter(|s| s.input_channel_id == ch_id)
-            .filter_map(|s| {
-                let ret = cfg.return_channels.iter().find(|r| r.id == s.return_channel_id)?;
-                Some((s.return_channel_id, ret.sink_name.clone(), s.level))
-            })
-            .collect();
-        (ch.sink_name.clone(), input_source_for(&ch), ch.send_to_master, sends)
+        let Some(ch) = cfg.input_channels.iter().find(|c| c.id == id) else { return };
+        (ch.source_name.clone(), ch.sink_name.clone(), ch.mono, ch.fx.clone())
     };
-
-    // 1. Unload existing send loopbacks for this strip.
-    {
-        let mut send_mods = state.send_module_ids.lock().unwrap();
-        let keys: Vec<(u32, u32)> = send_mods.keys()
-            .filter(|(inp, _)| *inp == ch_id).cloned().collect();
-        for key in keys {
-            if let Some(mid) = send_mods.remove(&key) {
-                std::process::Command::new("pactl")
-                    .args(["unload-module", &mid.to_string()])
-                    .spawn_detached();
-            }
+    stop_input_feed(state, id);
+    let Some(source) = source else { return };
+    match start_input_feed(&source, &sink, mono, fx.as_ref()) {
+        (Some(chain), _) => {
+            state.strip_fx.lock().unwrap().insert(id, chain);
         }
-    }
-
-    // 2. Disconnect any existing links from sink or eq-source to master.
-    {
-        let graph = state.graph.lock().unwrap();
-        let eq_source = crate::audio::strip_eq::StripEqInstance::source_name_for(&sink_name);
-        disconnect_nodes(&graph, &sink_name, MASTER_SINK_NAME, &state.pw);
-        disconnect_nodes(&graph, &eq_source, MASTER_SINK_NAME, &state.pw);
-    }
-
-    // 3. Recreate send loopbacks from new source.
-    for (ret_id, ret_sink, level) in sends_for_strip {
-        if let Some(mid) = create_loopback(&source_name, &ret_sink) {
-            if (level - 1.0).abs() > f32::EPSILON {
-                set_loopback_volume(mid, level);
-            }
-            state.send_module_ids.lock().unwrap().insert((ch_id, ret_id), mid);
+        (None, Some(mid)) => {
+            state.input_source_ids.lock().unwrap().insert(id, mid);
         }
-    }
-
-    // 4. Recreate input → master from new source.
-    if send_to_master {
-        let graph = state.graph.lock().unwrap();
-        connect_nodes(&graph, &source_name, MASTER_SINK_NAME, &state.pw, false);
+        (None, None) => {}
     }
 }
 
+/// Store a strip's FX chain and apply it. A running chain is retuned live;
+/// switching between active and inactive swaps the feed. Returns the ids of
+/// VST3 plugins that failed to load.
 #[tauri::command(async)]
-pub fn set_strip_eq(
-    state: State<AppState>,
-    id: u32,
-    is_input: bool,
-    eq: crate::mixer::StripEq,
-) {
-    if !is_input {
-        // Return strip EQ deferred to v2: needs remap-source rewiring.
-        log::warn!("set_strip_eq: return-strip EQ not yet implemented");
-        return;
+pub fn set_strip_fx(state: State<AppState>, id: u32, params: FxParams) -> Result<Vec<u32>, String> {
+    {
+        let mut cfg = state.mixer_config.lock().unwrap();
+        let ch = cfg.input_channels.iter_mut().find(|c| c.id == id).ok_or("Canal no encontrado")?;
+        if ch.source_name.is_none() {
+            return Err("Asigna primero una entrada de hardware al canal".into());
+        }
+        ch.fx = Some(params.clone());
+        cfg.save();
     }
 
-    let (sink_name, sample_rate) = {
-        let mut cfg = state.mixer_config.lock().unwrap();
-        let sink_name = match cfg.input_channels.iter_mut().find(|c| c.id == id) {
-            Some(c) => {
-                c.eq = Some(eq.clone());
-                c.sink_name.clone()
-            }
-            None => return,
-        };
-        cfg.save();
-        (sink_name, 48000u32)
-    };
-
-    let key = strip_key(true, id);
-    // Drop any existing instance for a clean restart.
-    state.strip_eq_instances.lock().unwrap().remove(&key);
-
-    if eq.enabled {
-        if let Some(inst) = crate::audio::strip_eq::start_strip_eq(&sink_name, &eq.bands, sample_rate) {
-            state.strip_eq_instances.lock().unwrap().insert(key, inst);
+    if params.is_active() {
+        if let Some(chain) = state.strip_fx.lock().unwrap().get_mut(&id) {
+            chain.update(params);
+            return Ok(chain.failed_plugins.clone());
         }
     }
+    sync_input_feed(&state, id);
 
-    // The filter-chain's virtual source needs a moment to register before
-    // anything can link to it. This command runs off the main thread, so
-    // waiting here beats duplicating the whole relink in a spawned thread.
-    if eq.enabled {
-        std::thread::sleep(std::time::Duration::from_millis(400));
+    if !params.is_active() {
+        return Ok(Vec::new());
     }
-    regenerate_input_routing(&state, id);
+    let chains = state.strip_fx.lock().unwrap();
+    chains.get(&id).map(|c| c.failed_plugins.clone()).ok_or_else(|| "No se pudo iniciar la cadena de efectos".to_string())
+}
+
+#[tauri::command]
+pub fn show_strip_plugin_gui(state: State<AppState>, id: u32, plugin_id: u32) -> bool {
+    state.strip_fx.lock().unwrap().get_mut(&id).is_some_and(|c| c.show_plugin_gui(plugin_id))
+}
+
+#[tauri::command]
+pub fn hide_strip_plugin_gui(state: State<AppState>, id: u32, plugin_id: u32) {
+    if let Some(c) = state.strip_fx.lock().unwrap().get_mut(&id) {
+        c.hide_plugin_gui(plugin_id);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1366,6 +1291,10 @@ pub fn pick_strip_sink_for_app(
     app_name: &str,
 ) -> Option<String> {
     let lower = app_name.to_lowercase();
+    // Our own streams (FX chains, plugin hosts) are already routed on purpose.
+    if lower.starts_with("audibian") {
+        return None;
+    }
     let by_rule = cfg.input_channels.iter()
         .find(|c| c.app_match_rules.iter().any(|r| !r.is_empty() && lower.contains(&r.to_lowercase())))
         .map(|c| c.sink_name.clone());
@@ -1557,10 +1486,10 @@ pub fn shutdown(state: &AppState) {
     // Dropping the handle stops and joins the MIDI input thread.
     state.midi_input_router.lock().unwrap().take();
 
-    // Each of these owns a `pipewire -c` child that its `Drop` kills.
-    state.strip_eq_instances.lock().unwrap().clear();
+    // The sink EQ owns a `pipewire -c` child that its `Drop` kills; FX chains
+    // stop their PipeWire thread and save plugin state.
     *state.eq_instance.lock().unwrap() = None;
-    state.ns_instances.lock().unwrap().clear();
+    state.strip_fx.lock().unwrap().clear();
     state.meter_handles.lock().unwrap().clear();
 
     {

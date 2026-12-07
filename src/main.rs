@@ -63,7 +63,7 @@ fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
     // Headless mode: recreate the persistent routing graph (virtual sinks,
-    // returns, master, loopbacks, EQs) and exit. Used by the systemd user
+    // returns, master, loopbacks) and exit. Used by the systemd user
     // service so the audio graph is live from boot without the GUI running.
     if std::env::args().any(|a| a == "--apply-persistent") {
         commands::apply_low_latency_conf(AppConfig::load().low_latency);
@@ -71,11 +71,9 @@ fn main() {
         if cfg.ensure_soundboard_channel() {
             cfg.save();
         }
-        let restored = persistent::apply_persistent_state(&cfg);
-        // pactl modules survive our exit on their own; the only thing tied to
-        // this process is the StripEqInstance child handles. Leak the map so
-        // Drop doesn't kill them.
-        std::mem::forget(restored);
+        // pactl modules survive our exit on their own. FX chains cannot, so
+        // strips with one get a plain loopback until the GUI takes over.
+        persistent::apply_persistent_state(&cfg, false);
         log::info!("audibian --apply-persistent: restoration complete");
         return;
     }
@@ -123,7 +121,7 @@ fn main() {
             let master_null_module = Arc::new(Mutex::new(None::<u32>));
             let master_loopback_module = Arc::new(Mutex::new(None::<u32>));
             let solo_set = Arc::new(Mutex::new(std::collections::HashSet::<String>::new()));
-            let strip_eq_instances = Arc::new(Mutex::new(HashMap::<String, audio::strip_eq::StripEqInstance>::new()));
+            let strip_fx = Arc::new(Mutex::new(HashMap::<u32, audio::strip_fx::StripFx>::new()));
             let midi_plugin_hosts = Arc::new(Mutex::new(HashMap::new()));
             let midi_input_router = Arc::new(Mutex::new(midi::input::MidiInputRouterHandle::start(midi_plugin_hosts.clone())));
             {
@@ -133,10 +131,10 @@ fn main() {
                 let src_ids = input_source_ids.clone();
                 let m_null = master_null_module.clone();
                 let m_loop = master_loopback_module.clone();
-                let seq_instances = strip_eq_instances.clone();
+                let fx_chains = strip_fx.clone();
                 let cfg_clone = mixer_cfg.clone();
                 std::thread::spawn(move || {
-                    let restored = persistent::apply_persistent_state(&cfg_clone);
+                    let restored = persistent::apply_persistent_state(&cfg_clone, true);
                     // Merge, never assign: a channel the user adds during the
                     // ~1 s restore would otherwise lose its module id here and
                     // could never be unloaded again.
@@ -152,7 +150,19 @@ fn main() {
                     ret_ids.lock().unwrap().extend(restored.return_module_ids);
                     snd_ids.lock().unwrap().extend(restored.send_module_ids);
                     src_ids.lock().unwrap().extend(restored.input_source_ids);
-                    seq_instances.lock().unwrap().extend(restored.strip_eq_instances);
+
+                    // Strips with an active FX chain got no plain loopback
+                    // above. A chain waits for its source if it is not up
+                    // yet, so this never depends on device ordering at login.
+                    for ch in &cfg_clone.input_channels {
+                        let Some(src) = &ch.source_name else { continue };
+                        if !ch.fx.as_ref().is_some_and(|p| p.is_active()) { continue }
+                        match commands::start_input_feed(src, &ch.sink_name, ch.mono, ch.fx.as_ref()) {
+                            (Some(chain), _) => { fx_chains.lock().unwrap().insert(ch.id, chain); }
+                            (None, Some(mid)) => { src_ids.lock().unwrap().insert(ch.id, mid); }
+                            (None, None) => {}
+                        }
+                    }
                 });
             }
 
@@ -161,7 +171,6 @@ fn main() {
                 pw: pw.clone(),
                 profile_store: Arc::new(Mutex::new(ProfileStore::new())),
                 eq_instance: Arc::new(Mutex::new(None)),
-                ns_instances: Arc::new(Mutex::new(HashMap::new())),
                 mixer_config: Arc::new(Mutex::new(mixer_cfg)),
                 matrix_config: Arc::new(Mutex::new(MatrixConfig::load())),
                 mixer_module_ids,
@@ -171,7 +180,7 @@ fn main() {
                 master_null_module,
                 master_loopback_module,
                 solo_set,
-                strip_eq_instances,
+                strip_fx,
                 meter_handles,
                 meter_tx,
                 soundboard_config: Arc::new(parking_lot::Mutex::new(soundboard_cfg)),
@@ -313,9 +322,8 @@ fn main() {
             commands::start_eq,
             commands::stop_eq,
             commands::get_eq_target,
-            commands::start_ns,
-            commands::stop_ns,
-            commands::get_ns_active,
+            commands::show_strip_plugin_gui,
+        commands::hide_strip_plugin_gui,
             commands::list_profiles,
             commands::load_profile,
             commands::save_profile,
@@ -351,7 +359,7 @@ fn main() {
             commands::reroute_existing_streams,
             commands::set_input_match_rules,
             commands::set_input_is_default,
-            commands::set_strip_eq,
+            commands::set_strip_fx,
             commands::set_master_sink,
             commands::set_volume,
             commands::set_mute,

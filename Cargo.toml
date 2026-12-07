@@ -40,6 +40,8 @@ midir = "0.11"
 
 vst3-host = "0.4"
 
+nnnoiseless = { version = "0.5", default-features = false }
+
 [profile.dev]
 # Less debuginfo = far less RAM/IO at link time; deps need none.
 debug = "line-tables-only"

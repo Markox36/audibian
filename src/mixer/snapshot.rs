@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use super::config::{MixerConfig, StripEq};
+use crate::audio::strip_fx::FxParams;
 
 /// Persistable subset of mixer state for profiles.
 /// Snapshots capture *levels and toggles* but never the structure
@@ -25,6 +26,9 @@ pub struct MixerSnapshot {
     pub send_levels: HashMap<String, f32>,
     #[serde(default)]
     pub eq: HashMap<String, StripEq>,
+    /// FX chain of each input strip that has one.
+    #[serde(default)]
+    pub fx: HashMap<String, FxParams>,
     /// Master strip values.
     #[serde(default)]
     pub master_fader: Option<f32>,
@@ -48,8 +52,8 @@ impl MixerSnapshot {
             snap.pan.insert(k.clone(), ch.pan);
             snap.fader.insert(k.clone(), ch.fader);
             snap.mute.insert(k.clone(), ch.muted);
-            if let Some(eq) = &ch.eq {
-                snap.eq.insert(k, eq.clone());
+            if let Some(fx) = &ch.fx {
+                snap.fx.insert(k, fx.clone());
             }
         }
         for r in &cfg.return_channels {
@@ -85,7 +89,7 @@ impl MixerSnapshot {
             if let Some(&p) = self.pan.get(&k) { ch.pan = p; }
             if let Some(&f) = self.fader.get(&k) { ch.fader = f; }
             if let Some(&m) = self.mute.get(&k) { ch.muted = m; }
-            if let Some(eq) = self.eq.get(&k) { ch.eq = Some(eq.clone()); }
+            if let Some(fx) = self.fx.get(&k) { ch.fx = Some(fx.clone()); }
         }
         for r in cfg.return_channels.iter_mut() {
             let k = r.id.to_string();
