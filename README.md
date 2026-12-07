@@ -15,8 +15,7 @@ Tested on **Debian 13 (Trixie)** with PipeWire ≥ 1.2.
 |---|---|
 | 🔀 **Routing Matrix** | Grid view of the PipeWire graph. Toggle a cell to create or destroy a link between any output and input port. |
 | 🎚️ **Mixer** | Input strips, return buses and a master bus, each with fader, pan, mute, solo and stereo level meters. Input strips have a persistent Mono toggle; sends route inputs to returns or the master. |
-| 🎛️ **Per-strip EQ** | Parametric EQ applied per strip through a PipeWire filter-chain virtual sink. |
-| 🎙️ **Noise Suppression** | Per-microphone WebRTC noise suppression. Creates a virtual clean source (`audibian-ns-…`) that any app can select instead of the raw mic. |
+| 🎛️ **Strip effects** | Click **FX** on an input strip with a hardware source for its device chain: RNNoise denoise → noise gate → parametric EQ → VST3 plugins, applied before the fader so master, sends and your headphones hear them. |
 | 🔊 **Soundboard** | Trigger sound files into a dedicated `audibian_soundboard` strip. ffmpeg decodes playback to PCM and applies optional start/end trimming. |
 | 🎹 **MIDI** | MIDI channel management with native, in-process VST3 plugin hosting (no external Carla dependency); each MIDI channel gets its own mixer strip with fader, pan, mute and solo; plugin GUIs open in their own window. |
 | 💾 **Audio Profiles** | Save and restore complete audio states as TOML files under `~/.config/audibian/profiles/`. |
@@ -37,7 +36,7 @@ Tested on **Debian 13 (Trixie)** with PipeWire ≥ 1.2.
 | GTK 3 | — | `libgtk-3-0` |
 | ffmpeg + ffprobe | — | `ffmpeg` (includes `ffprobe`; used for Soundboard playback and duration probing) |
 
-> **Noise suppression** uses `libpipewire-module-echo-cancel` with the WebRTC backend (`libspa-aec-webrtc`), which ships with PipeWire on Debian — no extra packages needed.
+> **Strip effects** run in-process (RNNoise via the `nnnoiseless` crate), so it needs no extra packages or plugins.
 
 ### Build
 
@@ -201,9 +200,63 @@ bridged plugins are ordinary native `.vst3` bundles once synced (they land in
    Q, arrow keys = frequency/gain) or editing the band table.
 3. Apply — a virtual sink `audibian-eq-<name>` appears; route your apps to it.
 
-Noise suppression lives in the same tab: toggle the switch next to any
-microphone and a virtual source `audibian-ns-<name>` appears. Select it in
-Discord, OBS or similar instead of the raw microphone.
+### Strip effects (Mixer)
+
+In the Mixer, press **FX** on an input strip that has a hardware source (the
+selector in the strip's third row) and its device chain opens at the bottom,
+like Ableton Live's detail view. Each device has its own power button and
+changes apply live:
+
+1. **Denoise** — RNNoise, tuned for voice against fans, keyboards and hiss.
+2. **Gate** — threshold, reduction, attack, hold and release. The gate starts
+   closed, so set the threshold between your noise floor and your voice.
+3. **EQ** — 5-band parametric EQ (drag the nodes, wheel = Q).
+4. **VST3 plugins** — any effect from your VST3 folders (such as the Audibian
+   Denoiser below), in order, each with bypass and its own editor window. A mono
+   strip is fed to both plugin channels. Plugin state is saved per slot under
+   `~/.config/audibian/fx_plugins/` when you close its editor, remove it or the
+   app quits.
+
+The chain replaces the plain loopback between the source and the strip's sink,
+so it sits **before the fader** and everything downstream (meter, sends,
+master, the headphones fed by the master) hears the processed signal. The
+chain is stored in `mixer.toml` with the strip and is only run while at least
+one device is on; with all of them off the strip keeps its plain loopback.
+
+Limits: strips without a hardware source (apps such as Spotify) have no FX.
+The chain runs inside the GUI process, so it needs Audibian open;
+`--apply-persistent` alone restores the plain loopback. Measured at a 256-sample
+quantum, the chain alone takes about 11 ms; RNNoise adds about 15 ms and each
+plugin adds its own latency, which matters if you monitor yourself. The chain's
+streams ask PipeWire for a 256-sample buffer, so if your graph runs at a larger
+quantum it will drop to 256 while the chain is on.
+
+### Denoiser plugin (VST3)
+
+`plugins/denoiser/` is a standalone VST3 effect, **Audibian Denoiser**, for any VST3
+host (Reaper, Ardour, Bitwig…). Mono or stereo, with its own editor.
+
+1. **Learn noise** — play only the background noise (fan, hiss, room tone)
+   and press *Learn* for a few seconds, then press it again. The profile is
+   saved with the project.
+2. **Spectral subtraction** against that profile: *Reduction* is the maximum
+   attenuation, *Sensitivity* how far above the noise a sound must be to
+   survive, *Release* how slowly the gate closes.
+3. Optional **RNNoise** on top (*RNNoise* switch and amount; only at 48 kHz, skipped otherwise).
+4. *Mix*, and *Listen to removed noise* to hear what is being taken away.
+
+Latency is reported to the host and depends on two settings: *Quality* **Fast**
+(512-sample FFT, 11 ms, the default) or **Precise** (1024, 21 ms), plus 20 ms if
+**RNNoise** is switched on (it is off by default). Fast with RNNoise off is the
+choice for live monitoring. A noise profile learned in one mode works in the other.
+
+```bash
+make install-denoiser    # builds and copies Audibian_Denoiser.vst3 to ~/.vst3
+```
+
+Building it needs the X11/XCB dev headers on top of the app's:
+`libx11-xcb-dev libxcb-icccm4-dev libxcb-dri2-0-dev libxcb-xfixes0-dev
+libxcb-shape0-dev libxcb-xkb-dev libxcb-keysyms1-dev libxcb-util-dev libgl-dev`.
 
 ### Profiles
 
@@ -232,7 +285,6 @@ and the quantum.
 | `~/.config/audibian/midi/` | MIDI channel and plugin configuration |
 | `~/.config/audibian/profiles/*.toml` | Saved audio profiles |
 | `/tmp/audibian-eq-*.conf` | Ephemeral EQ filter-chain configs (cleaned up on start) |
-| `/tmp/audibian-ns-*.conf` | Ephemeral NS filter-chain configs (cleaned up on start) |
 | `~/.config/autostart/audibian.desktop` | XDG autostart entry (created by the app) |
 | `~/.config/systemd/user/audibian-apply.service` | Optional unit that rebuilds the graph at login |
 
@@ -255,8 +307,9 @@ src/
 │   ├── graph.rs             # Audio graph model (nodes, ports, links)
 │   ├── pw_thread.rs         # PipeWire registry listener thread
 │   ├── eq.rs                # EQ bands → PipeWire filter-chain graph
-│   ├── strip_eq.rs          # Per-strip EQ filter-chain instances
-│   └── effects.rs           # EQ & noise suppression subprocess management
+│   ├── effects.rs           # EQ filter-chain subprocess management
+│   ├── strip_fx.rs          # Strip FX chain: RNNoise, gate, EQ, plugins in-process over PW streams
+│   └── fx_plugins.rs        # VST3 plugins hosted inside a strip FX chain
 ├── midi/
 │   ├── host.rs               # In-process VST3 plugin hosting (vst3-host)
 │   ├── stream.rs             # PipeWire audio-out stream driving the plugin process callback
@@ -269,6 +322,8 @@ src/
     ├── store.rs             # TOML read/write under ~/.config/audibian/profiles/
     ├── apply.rs             # Profile apply & snapshot logic
     └── config.rs            # App settings (default profile, autostart)
+
+plugins/denoiser/            # Audibian Denoiser VST3 (nih-plug): dsp.rs + plugin wrapper
 
 ui/                          # React frontend (vite + Tailwind)
 └── src/components/          # Matrix, Mixer, Soundboard, MidiChannels,
