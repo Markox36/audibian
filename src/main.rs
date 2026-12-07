@@ -66,7 +66,9 @@ fn main() {
     // returns, master, loopbacks) and exit. Used by the systemd user
     // service so the audio graph is live from boot without the GUI running.
     if std::env::args().any(|a| a == "--apply-persistent") {
-        commands::apply_low_latency_conf(AppConfig::load().low_latency);
+        let app_cfg = AppConfig::load();
+        commands::apply_low_latency_conf(app_cfg.low_latency);
+        commands::apply_clock_settings(&app_cfg);
         let mut cfg = MixerConfig::load();
         if cfg.ensure_soundboard_channel() {
             cfg.save();
@@ -97,7 +99,9 @@ fn main() {
             audio::effects::cleanup_orphaned_eq_sinks();
 
             // Re-apply low-latency PipeWire drop-in if user enabled it last session.
-            commands::apply_low_latency_conf(AppConfig::load().low_latency);
+            let app_cfg = AppConfig::load();
+            commands::apply_low_latency_conf(app_cfg.low_latency);
+            commands::apply_clock_settings(&app_cfg);
 
             // Restore all mixer modules (input null-sinks, return null-sinks, loopback sends).
             // If `audibian --apply-persistent` already ran at session-start (via the

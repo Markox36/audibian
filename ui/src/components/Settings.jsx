@@ -60,12 +60,33 @@ const Title = ({ children }) => (
   <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">{children}</div>
 )
 
+const QUANTUMS = [64, 128, 256, 512, 1024, 2048]
+const RATES = [44100, 48000, 88200, 96000]
+
+const SelectRow = ({ label, hint, value, onChange, options }) => (
+  <label className="flex items-center justify-between gap-3 text-xs">
+    <span className="flex flex-col gap-1">
+      <span className="font-semibold text-neutral-300">{label}</span>
+      <span className="text-[11px] text-neutral-500">{hint}</span>
+    </span>
+    <select
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      className="shrink-0 bg-[#101013] border border-white/[0.08] rounded-md px-2 py-1.5 text-xs text-neutral-300 outline-none focus-visible:border-[#45d99a]"
+    >
+      {!options.some(([v]) => v === value) && <option value={value}>{value}</option>}
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  </label>
+)
+
 export default function Settings({ uiScale, onScaleChange }) {
   const [cat, setCat] = useState('general')
   const [cfg, setCfg] = useState({})
   const [profiles, setProfiles] = useState([])
   const [version, setVersion] = useState('—')
   const [status, setStatus] = useState(null) // { ok, msg }
+  const [pw, setPw] = useState(null) // { quantum, rate } | null
 
   useEffect(() => {
     invoke('get_app_config').then(c => setCfg(c || {}))
@@ -81,6 +102,17 @@ export default function Settings({ uiScale, onScaleChange }) {
       return () => clearTimeout(t)
     }
   }, [status])
+
+  // Live read-out of what PipeWire is actually running, refreshed while the
+  // Audio tab is open.
+  useEffect(() => {
+    if (cat !== 'audio') return
+    let alive = true
+    const poll = () => invoke('get_pw_status').then(s => { if (alive) setPw(s) }).catch(() => { if (alive) setPw(null) })
+    poll()
+    const id = setInterval(poll, 2000)
+    return () => { alive = false; clearInterval(id) }
+  }, [cat])
 
   // Always round-trips the whole config so the other fields survive the save.
   const saveField = async (patch) => {
@@ -175,12 +207,36 @@ export default function Settings({ uiScale, onScaleChange }) {
           )}
 
           {cat === 'audio' && (
-            <Toggle
-              label="Baja latencia"
-              hint="Fija el quantum de PipeWire en 256. Se aplica al reiniciar PipeWire."
-              checked={!!cfg.low_latency}
-              onChange={v => saveField({ low_latency: v })}
-            />
+            <div className="flex flex-col gap-5">
+              <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs">
+                <span className="text-neutral-500">PipeWire ahora</span>
+                <span className="font-mono text-neutral-300">
+                  {pw?.quantum > 0 && pw?.rate > 0
+                    ? `${pw.quantum} muestras · ${pw.rate} Hz · ${((pw.quantum / pw.rate) * 1000).toFixed(1)} ms`
+                    : '—'}
+                </span>
+              </div>
+              <SelectRow
+                label="Tamaño de buffer"
+                hint="Menos muestras, menos latencia y más carga de CPU (con riesgo de crepitaciones). Se aplica al momento y al abrir Audibian."
+                value={cfg.quantum ?? 0}
+                onChange={v => saveField({ quantum: Number(v) })}
+                options={[[0, 'Automático'], ...QUANTUMS.map(q => [q, `${q} muestras`])]}
+              />
+              <SelectRow
+                label="Frecuencia de muestreo"
+                hint="Fuerza la frecuencia del grafo de PipeWire. Automático la deja a cargo de PipeWire."
+                value={cfg.sample_rate ?? 0}
+                onChange={v => saveField({ sample_rate: Number(v) })}
+                options={[[0, 'Automática'], ...RATES.map(r => [r, `${r} Hz`])]}
+              />
+              <Toggle
+                label="Baja latencia"
+                hint="Fija el quantum de PipeWire en 256 desde su configuración. Se aplica al reiniciar PipeWire."
+                checked={!!cfg.low_latency}
+                onChange={v => saveField({ low_latency: v })}
+              />
+            </div>
           )}
 
           {cat === 'startup' && (

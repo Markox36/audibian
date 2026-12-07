@@ -18,13 +18,13 @@ export const STRIP_BG  = 'rgba(255, 255, 255, 0.055)'
 export const RAIL_TEXT = 'rgba(255, 255, 255, 0.58)'
 export const FAINT     = 'rgba(255, 255, 255, 0.14)'
 
-// Subgrid rows: Input | Sends | Output | Pan | Volume | Meter | Exclude
+// Subgrid rows: Channel | Source | Pan | Volume | Meter | Sends | Exclude
 //
 // The meter row is the only flexible one: strips fill the panel from the top
 // to the bottom edge and the meter takes whatever the fixed rows leave.
-export const ROW_HEIGHTS = {
-  input:   '30px',
-  sends:   '64px',
+const ROW_HEIGHTS = {
+  input:   '58px', // name line + MONO / FX line
+  sends:   '84px',
   output:  '30px',
   pan:     '46px',
   volume:  '26px',
@@ -33,13 +33,8 @@ export const ROW_HEIGHTS = {
 }
 
 export const GRID_TEMPLATE = [
-  ROW_HEIGHTS.input,
-  ROW_HEIGHTS.sends,
-  ROW_HEIGHTS.output,
-  ROW_HEIGHTS.pan,
-  ROW_HEIGHTS.volume,
-  ROW_HEIGHTS.meter,
-  ROW_HEIGHTS.exclude,
+  ROW_HEIGHTS.input, ROW_HEIGHTS.output, ROW_HEIGHTS.pan, ROW_HEIGHTS.volume,
+  ROW_HEIGHTS.meter, ROW_HEIGHTS.sends, ROW_HEIGHTS.exclude,
 ].join(' ')
 
 // Strips track the panel width but stop at both ends, the way the Discord

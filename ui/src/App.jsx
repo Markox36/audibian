@@ -5,14 +5,12 @@ import { AlertCircle } from 'lucide-react'
 import './App.css'
 import Matrix from './components/Matrix'
 import Mixer from './components/mixer/Mixer'
-import Effects from './components/Effects'
 import Profiles from './components/Profiles'
 import Settings from './components/Settings'
 import Soundboard from './components/Soundboard'
-import MidiChannels from './components/MidiChannels'
 import StatusBar from './components/StatusBar'
 
-const TAB_IDS = ['matrix', 'mixer', 'soundboard', 'midi', 'effects', 'profiles', 'settings']
+const TAB_IDS = ['matrix', 'mixer', 'soundboard', 'profiles', 'settings']
 
 export default function App() {
   // `?tab=mixer` opens straight onto a tab. Harmless in the packaged app,
@@ -134,8 +132,6 @@ export default function App() {
     { id: 'matrix', label: 'Matrix' },
     { id: 'mixer', label: 'Mixer' },
     { id: 'soundboard', label: 'Soundboard' },
-    { id: 'midi', label: 'MIDI' },
-    { id: 'effects', label: 'Effects' },
     { id: 'profiles', label: 'Profiles' },
     { id: 'settings', label: '⚙' },
   ]
@@ -171,17 +167,6 @@ export default function App() {
             ))}
           </nav>
         </div>
-
-        <div className="hidden lg:flex items-center gap-3 text-xs font-mono text-[#9a988c]">
-          <span>Tauri-Engine v2.0</span>
-          <span className="h-3 w-px bg-white/[0.08] inline-block" />
-          <span className="flex items-center gap-1.5 text-[#45d99a]">
-            {/* Static, not `animate-pulse`: a decorative dot is not worth a
-                repaint per frame for as long as the app is open. */}
-            <span className="h-1.5 w-1.5 rounded-full bg-[#45d99a] inline-block" />
-            online
-          </span>
-        </div>
       </header>
 
       <main className="flex-1 flex flex-col min-h-0 bg-[#101013]">
@@ -194,8 +179,6 @@ export default function App() {
         )}
         {activeTab === 'mixer' && <Mixer graph={graph} />}
         {activeTab === 'soundboard' && <Soundboard />}
-        {activeTab === 'midi' && <MidiChannels />}
-        {activeTab === 'effects' && <Effects graph={graph} />}
         {activeTab === 'profiles' && <Profiles />}
         {activeTab === 'settings' && (
           <Settings uiScale={uiScale} onScaleChange={applyScale} />

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Plus, X, Sparkles, ChevronsRightLeft } from 'lucide-react'
-import { CREAM, FAINT, GREEN, GREEN_DIM, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
+import { X, Sparkles, ChevronsRightLeft } from 'lucide-react'
+import { CREAM, FAINT, GREEN, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
+import { SendsCell } from './SendsCell'
 import { StripFrame } from './StripShell'
 
 
@@ -14,7 +15,7 @@ import { StripFrame } from './StripShell'
 // of the Mixer — same interaction as clicking a track in Ableton Live's
 // Session/Arrangement view to show its device chain below.
 const MidiStrip = React.memo(function MidiStrip({
-  ch, returnChannels, sends, loaded, selected, onSelect,
+  ch, returnChannels, sends, loaded, selected, onSelect, onToggleSend, onSendLevel,
   faderVal, setFader,
   onRemove, onCollapse,
   soloActive, onSoloToggle, onError, onFaderDrag,
@@ -60,43 +61,7 @@ const MidiStrip = React.memo(function MidiStrip({
         </button>
       </div>
 
-      {/* Row 2 — Sends */}
-      <div
-        className="flex flex-col items-center justify-center gap-1 px-1 py-1 h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm"
-      >
-        {returnChannels.length === 0 ? (
-          <button
-            className="w-6 h-6 rounded-sm flex items-center justify-center"
-            style={{ color: RAIL_TEXT, border: `1px dashed ${FAINT}` }}
-            title="No returns"
-            disabled
-          >
-            <Plus className="w-3 h-3" />
-          </button>
-        ) : (
-          returnChannels.slice().sort((a, b) => a.order - b.order).map((ret, idx) => {
-            const letter = String.fromCharCode(65 + idx)
-            const active = sends.some(s => s.input_channel_id === ch.id && s.return_channel_id === ret.id)
-            return (
-              <button
-                key={ret.id}
-                onClick={() => invoke('toggle_send', { inputId: ch.id, returnId: ret.id, active: !active }).catch(console.error)}
-                title={`Send to ${ret.name}`}
-                className="w-full text-[8px] font-bold tracking-wider uppercase py-0.5 rounded-sm transition-all"
-                style={{
-                  backgroundColor: active ? `${GREEN}22` : 'transparent',
-                  color: active ? GREEN : RAIL_TEXT,
-                  border: `1px solid ${active ? GREEN_DIM : FAINT}`,
-                }}
-              >
-                {letter}
-              </button>
-            )
-          })
-        )}
-      </div>
-
-      {/* Row 3 — Plugin badge + load state, click opens the device footer */}
+      {/* Row 2 — Plugin badge + load state, click opens the device footer */}
       <button
         onClick={onSelect}
         className="flex items-center justify-between gap-1 h-full w-full px-1 bg-white/[0.05] border border-white/[0.11] rounded-sm transition-colors hover:bg-white/[0.08]"
@@ -119,7 +84,7 @@ const MidiStrip = React.memo(function MidiStrip({
         </span>
       </button>
 
-      {/* Row 4 — Pan */}
+      {/* Row 3 — Pan */}
       <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
         <PanKnob
           value={ch.pan ?? 0}
@@ -128,7 +93,7 @@ const MidiStrip = React.memo(function MidiStrip({
         />
       </div>
 
-      {/* Row 5 — Volume readouts */}
+      {/* Row 4 — Volume readouts */}
       <div className="grid grid-cols-2 gap-1 w-full h-full">
         <button
           onDoubleClick={() => {
@@ -151,7 +116,7 @@ const MidiStrip = React.memo(function MidiStrip({
         </div>
       </div>
 
-      {/* Row 6 — Meter */}
+      {/* Row 5 — Meter */}
       <div className="h-full w-full min-h-0 relative">
         <MeterFader
           value={faderVal}
@@ -162,6 +127,16 @@ const MidiStrip = React.memo(function MidiStrip({
           nodeName={ch.sink_name}
         />
       </div>
+
+      {/* Row 6 — Sends */}
+      <SendsCell
+        stripId={ch.id}
+        returnChannels={returnChannels}
+        sends={sends}
+        onToggleSend={onToggleSend}
+        onSendLevel={onSendLevel}
+        onError={onError}
+      />
 
       {/* Row 7 — Exclude */}
       <div className="flex items-center justify-center gap-1 w-full h-full">

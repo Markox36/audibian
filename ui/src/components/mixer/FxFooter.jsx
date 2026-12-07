@@ -3,9 +3,16 @@ import { invoke } from '@tauri-apps/api/core'
 import { Plus, Power, X } from 'lucide-react'
 import { CREAM, FAINT, GREEN, PANEL_BG, RAIL_TEXT, autoColor } from './theme'
 import { DEFAULT_FX, isFxActive } from './fxParams'
-import { EqCurve, FILTER_TYPES, GAIN_TYPES, PRESETS, Q_MAX, Q_MIN, clamp } from '../eq'
+import { DEFAULT_BANDS, EqCurve, FILTER_TYPES, GAIN_TYPES, PRESETS, Q_MAX, Q_MIN, clamp } from '../eq'
 
 const pluginName = (path) => path.split('/').pop().replace(/\.vst3$/i, '')
+
+const BUILTINS = [
+  { key: 'denoise', label: 'Denoise · RNNoise', on: f => f.denoise },
+  { key: 'gate', label: 'Gate', on: f => f.gate.enabled },
+  { key: 'eq', label: 'EQ', on: f => f.eq_enabled },
+]
+const builtinsOn = (fx) => BUILTINS.filter(b => b.on(fx)).map(b => b.key)
 
 // Leading + trailing throttle: a dragged slider reaches the audio thread while
 // it moves, but the backend (which also writes mixer.toml) sees ~10 calls/s.
@@ -21,7 +28,7 @@ function makeThrottle(ms) {
   }
 }
 
-function Device({ title, on, onToggle, children, width, extra }) {
+function Device({ title, on, onToggle, onRemove, children, width }) {
   return (
     <div
       className="shrink-0 flex flex-col rounded-sm border overflow-hidden"
@@ -38,7 +45,11 @@ function Device({ title, on, onToggle, children, width, extra }) {
           <Power className="w-2.5 h-2.5" />
         </button>
         <span className="text-[10px] font-bold uppercase tracking-wider truncate flex-1" style={{ color: CREAM }}>{title}</span>
-        {extra}
+        {onRemove && (
+          <button onClick={onRemove} aria-label={`Quitar ${title}`} title="Quitar" className="hover:text-rose-400" style={{ color: RAIL_TEXT }}>
+            <X className="w-3 h-3" />
+          </button>
+        )}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-2">{children}</div>
     </div>
@@ -121,7 +132,10 @@ function CompactEq({ bands, onChange }) {
 function FxFooter({ channel, onClose, onSaved, onError }) {
   const [fx, setFx] = useState(channel.fx ?? DEFAULT_FX)
   const [vstPaths, setVstPaths] = useState([])
-  const [addPath, setAddPath] = useState('')
+  const [addChoice, setAddChoice] = useState('')
+  // Built-in effects with a device on screen: the ones that are on when the
+  // channel is selected, plus whatever is added afterwards.
+  const [shown, setShown] = useState(() => builtinsOn(channel.fx ?? DEFAULT_FX))
   const [editorsOpen, setEditorsOpen] = useState([])
   const fxRef = useRef(fx)
   const throttle = useRef(makeThrottle(100)).current
@@ -133,6 +147,7 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
     const next = channel.fx ?? DEFAULT_FX
     fxRef.current = next
     setFx(next)
+    setShown(builtinsOn(next))
     setEditorsOpen([])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
@@ -159,16 +174,32 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
   const patchGate = (p, opts) => update(f => ({ ...f, gate: { ...f.gate, ...p } }), opts)
   const setBands = useCallback((u) => update(f => ({ ...f, bands: typeof u === 'function' ? u(f.bands) : u }), { stream: true }), [update])
 
-  const addPlugin = () => {
-    if (!addPath) return
-    const slot = { id: Math.floor(Math.random() * 2 ** 32), path: addPath, bypass: false }
-    setAddPath('')
+  const addItem = () => {
+    if (!addChoice) return
+    setAddChoice('')
+    if (addChoice.startsWith('fx:')) {
+      const key = addChoice.slice(3)
+      setShown(s => [...s, key])
+      if (key === 'denoise') patch({ denoise: true })
+      else if (key === 'gate') patchGate({ enabled: true })
+      else patch({ eq_enabled: true })
+      return
+    }
+    const slot = { id: Math.floor(Math.random() * 2 ** 32), path: addChoice, bypass: false }
     update(f => ({ ...f, plugins: [...f.plugins, slot] })).then(failed => {
       if (failed.includes(slot.id)) {
         onError(`No se pudo cargar ${pluginName(slot.path)}`)
         update(f => ({ ...f, plugins: f.plugins.filter(p => p.id !== slot.id) }))
       }
     })
+  }
+  // Removing a built-in effect turns it off and puts its settings back to the
+  // defaults, so adding it again starts clean.
+  const removeBuiltin = (key) => {
+    setShown(s => s.filter(k => k !== key))
+    update(f => key === 'denoise' ? { ...f, denoise: false }
+      : key === 'gate' ? { ...f, gate: DEFAULT_FX.gate }
+      : { ...f, eq_enabled: false, bands: DEFAULT_BANDS })
   }
   const patchPlugin = (pid, p) => update(f => ({ ...f, plugins: f.plugins.map(x => x.id === pid ? { ...x, ...p } : x) }))
   const removePlugin = (pid) => {
@@ -211,25 +242,31 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex gap-2 p-2 overflow-x-auto">
-          <Device title="Denoise · RNNoise" on={fx.denoise} onToggle={() => patch({ denoise: !fx.denoise })} width={170}>
-            <p className="text-[10px] leading-snug" style={{ color: RAIL_TEXT }}>
-              Quita ruido de fondo (ventilador, teclado, siseo) con una red neuronal pensada para voz. Añade unos 15 ms.
-            </p>
-          </Device>
+          {shown.includes('denoise') && (
+            <Device title="Denoise · RNNoise" on={fx.denoise} onToggle={() => patch({ denoise: !fx.denoise })} onRemove={() => removeBuiltin('denoise')} width={170}>
+              <p className="text-[10px] leading-snug" style={{ color: RAIL_TEXT }}>
+                Quita ruido de fondo (ventilador, teclado, siseo) con una red neuronal pensada para voz. Añade unos 15 ms.
+              </p>
+            </Device>
+          )}
 
-          <Device title="Gate" on={fx.gate.enabled} onToggle={() => patchGate({ enabled: !fx.gate.enabled })} width={270}>
-            <div className="flex flex-col gap-2.5">
-              <Param label="Umbral" unit="dB" min={-80} max={-10} step={1} value={fx.gate.threshold_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ threshold_db: v }, { stream: true })} />
-              <Param label="Reducción" unit="dB" min={-80} max={0} step={1} value={fx.gate.range_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ range_db: v }, { stream: true })} />
-              <Param label="Ataque" unit="ms" min={0.5} max={50} step={0.5} value={fx.gate.attack_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ attack_ms: v }, { stream: true })} />
-              <Param label="Hold" unit="ms" min={0} max={500} step={10} value={fx.gate.hold_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ hold_ms: v }, { stream: true })} />
-              <Param label="Release" unit="ms" min={10} max={1000} step={10} value={fx.gate.release_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ release_ms: v }, { stream: true })} />
-            </div>
-          </Device>
+          {shown.includes('gate') && (
+            <Device title="Gate" on={fx.gate.enabled} onToggle={() => patchGate({ enabled: !fx.gate.enabled })} onRemove={() => removeBuiltin('gate')} width={270}>
+              <div className="flex flex-col gap-2.5">
+                <Param label="Umbral" unit="dB" min={-80} max={-10} step={1} value={fx.gate.threshold_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ threshold_db: v }, { stream: true })} />
+                <Param label="Reducción" unit="dB" min={-80} max={0} step={1} value={fx.gate.range_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ range_db: v }, { stream: true })} />
+                <Param label="Ataque" unit="ms" min={0.5} max={50} step={0.5} value={fx.gate.attack_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ attack_ms: v }, { stream: true })} />
+                <Param label="Hold" unit="ms" min={0} max={500} step={10} value={fx.gate.hold_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ hold_ms: v }, { stream: true })} />
+                <Param label="Release" unit="ms" min={10} max={1000} step={10} value={fx.gate.release_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ release_ms: v }, { stream: true })} />
+              </div>
+            </Device>
+          )}
 
-          <Device title="EQ" on={fx.eq_enabled} onToggle={() => patch({ eq_enabled: !fx.eq_enabled })} width={720}>
-            <CompactEq bands={fx.bands} onChange={setBands} />
-          </Device>
+          {shown.includes('eq') && (
+            <Device title="EQ" on={fx.eq_enabled} onToggle={() => patch({ eq_enabled: !fx.eq_enabled })} onRemove={() => removeBuiltin('eq')} width={720}>
+              <CompactEq bands={fx.bands} onChange={setBands} />
+            </Device>
+          )}
 
           {fx.plugins.map(pl => (
             <Device
@@ -238,7 +275,7 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
               on={!pl.bypass}
               onToggle={() => patchPlugin(pl.id, { bypass: !pl.bypass })}
               width={190}
-              extra={<button onClick={() => removePlugin(pl.id)} aria-label={`Quitar ${pluginName(pl.path)}`} className="hover:text-rose-400" style={{ color: RAIL_TEXT }}><X className="w-3 h-3" /></button>}
+              onRemove={() => removePlugin(pl.id)}
             >
               <div className="flex flex-col gap-2">
                 <span className="text-[9px] font-mono break-all" style={{ color: RAIL_TEXT }}>VST3</span>
@@ -254,19 +291,30 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
           ))}
 
           <div className="shrink-0 flex flex-col gap-2 rounded-sm border border-dashed p-2" style={{ width: 190, borderColor: FAINT }}>
-            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1" style={{ color: RAIL_TEXT }}><Plus className="w-3 h-3" />Plugin VST3</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1" style={{ color: RAIL_TEXT }}><Plus className="w-3 h-3" />Añadir efecto</span>
             <select
-              value={addPath}
-              onChange={e => setAddPath(e.target.value)}
+              value={addChoice}
+              onChange={e => setAddChoice(e.target.value)}
               className="bg-white/[0.05] border border-white/[0.11] rounded-sm text-[10px] py-1 px-1 focus:outline-none min-w-0"
               style={{ color: CREAM }}
             >
               <option value="" className="bg-[#121212]">— elegir —</option>
-              {vstPaths.map(p => <option key={p} value={p} className="bg-[#121212]">{pluginName(p)}</option>)}
+              {BUILTINS.some(b => !shown.includes(b.key)) && (
+                <optgroup label="Integrados" className="bg-[#121212]">
+                  {BUILTINS.filter(b => !shown.includes(b.key)).map(b => (
+                    <option key={b.key} value={`fx:${b.key}`} className="bg-[#121212]">{b.label}</option>
+                  ))}
+                </optgroup>
+              )}
+              {vstPaths.length > 0 && (
+                <optgroup label="VST3" className="bg-[#121212]">
+                  {vstPaths.map(p => <option key={p} value={p} className="bg-[#121212]">{pluginName(p)}</option>)}
+                </optgroup>
+              )}
             </select>
             <button
-              onClick={addPlugin}
-              disabled={!addPath}
+              onClick={addItem}
+              disabled={!addChoice}
               className="text-[10px] font-bold uppercase tracking-wider py-1 rounded-sm disabled:opacity-40"
               style={{ backgroundColor: GREEN, color: 'black' }}
             >

@@ -256,6 +256,25 @@ pub fn save_app_config(_state: State<AppState>, config: AppConfig) {
     config.save();
     config.apply_autostart();
     apply_low_latency_conf(config.low_latency);
+    apply_clock_settings(&config);
+}
+
+/// Force (or, with 0, release) PipeWire's quantum and sample rate through the
+/// `settings` metadata. Unlike the drop-in from `apply_low_latency_conf` this
+/// takes effect at once, without restarting PipeWire.
+pub fn apply_clock_settings(cfg: &AppConfig) {
+    const RATES: [u32; 5] = [44100, 48000, 88200, 96000, 192000];
+    let quantum_ok = cfg.quantum == 0 || (16..=8192).contains(&cfg.quantum);
+    let rate_ok = cfg.sample_rate == 0 || RATES.contains(&cfg.sample_rate);
+    if !quantum_ok || !rate_ok {
+        log::warn!("Ignoring invalid clock settings: quantum {} rate {}", cfg.quantum, cfg.sample_rate);
+        return;
+    }
+    for (key, value) in [("clock.force-quantum", cfg.quantum), ("clock.force-rate", cfg.sample_rate)] {
+        std::process::Command::new("pw-metadata")
+            .args(["-n", "settings", "0", key, &value.to_string()])
+            .spawn_detached();
+    }
 }
 
 /// Write or remove the PipeWire drop-in that pins quantum to 256 samples
@@ -1335,7 +1354,7 @@ fn list_sink_inputs() -> Vec<(u32, String, Option<u32>, Option<u32>)> {
             module = None;
             sink = None;
             app.clear();
-        } else if let Some(rest) = trimmed.strip_prefix("Module: ") {
+        } else if let Some(rest) = trimmed.strip_prefix("Owner Module: ") {
             module = rest.trim().parse().ok();
         } else if let Some(rest) = trimmed.strip_prefix("Sink: ") {
             sink = rest.trim().parse().ok();
@@ -1692,7 +1711,7 @@ fn loopback_sink_input(module_id: u32) -> Option<u32> {
         let trimmed = line.trim();
         if let Some(rest) = trimmed.strip_prefix("Sink Input #") {
             current = rest.parse::<u32>().ok();
-        } else if let Some(rest) = trimmed.strip_prefix("Module: ") {
+        } else if let Some(rest) = trimmed.strip_prefix("Owner Module: ") {
             if let Ok(mid) = rest.trim().parse::<u32>() {
                 if mid == module_id {
                     return current;

@@ -33,12 +33,7 @@ const MasterStrip = React.memo(function MasterStrip({
         </span>
       </div>
 
-      {/* Row 2 — Stereo Label */}
-      <div className="flex items-center justify-center h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm" style={{ color: RAIL_TEXT }}>
-        <span className="text-[8px] uppercase tracking-wider font-semibold">stereo</span>
-      </div>
-
-      {/* Row 3 — HW Sink Select */}
+      {/* Row 2 — HW Sink Select */}
       <div className="h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm overflow-hidden flex items-center">
         <select
           value={masterSink || ''}
@@ -56,7 +51,7 @@ const MasterStrip = React.memo(function MasterStrip({
         </select>
       </div>
 
-      {/* Row 4 — Pan */}
+      {/* Row 3 — Pan */}
       <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
         <PanKnob
           value={masterPan ?? 0}
@@ -65,7 +60,7 @@ const MasterStrip = React.memo(function MasterStrip({
         />
       </div>
 
-      {/* Row 5 — Volume */}
+      {/* Row 4 — Volume */}
       <div className="grid grid-cols-2 gap-1 w-full h-full">
         <button
           onDoubleClick={() => {
@@ -88,7 +83,7 @@ const MasterStrip = React.memo(function MasterStrip({
         </div>
       </div>
 
-      {/* Row 6 — Meter */}
+      {/* Row 5 — Meter */}
       <div className="h-full w-full min-h-0 relative">
         <MeterFader
           value={faderVal}
@@ -98,6 +93,11 @@ const MasterStrip = React.memo(function MasterStrip({
           onDragState={active => onFaderDrag('master', active)}
           nodeName={MASTER_NODE}
         />
+      </div>
+
+      {/* Row 6 — Stereo Label */}
+      <div className="flex items-center justify-center h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm" style={{ color: RAIL_TEXT }}>
+        <span className="text-[8px] uppercase tracking-wider font-semibold">stereo</span>
       </div>
 
       {/* Row 7 — Exclude */}

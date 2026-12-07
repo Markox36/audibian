@@ -26,6 +26,14 @@ pub struct AppConfig {
     /// `default.clock.quantum` down to 256 samples (~5ms @ 48k).
     #[serde(default)]
     pub low_latency: bool,
+
+    /// PipeWire quantum forced while Audibian runs, in samples (0 = automatic).
+    #[serde(default)]
+    pub quantum: u32,
+
+    /// PipeWire sample rate forced while Audibian runs, in Hz (0 = automatic).
+    #[serde(default)]
+    pub sample_rate: u32,
 }
 
 fn default_ui_scale() -> f32 { 1.0 }
@@ -37,6 +45,8 @@ impl Default for AppConfig {
             autostart: false,
             ui_scale: 1.0,
             low_latency: false,
+            quantum: 0,
+            sample_rate: 0,
         }
     }
 }

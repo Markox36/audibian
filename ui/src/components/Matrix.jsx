@@ -81,6 +81,13 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [onlyConnected, setOnlyConnected] = useState(false)
+  // "Todos" also lists the virtual sinks and helper nodes Audibian hides by
+  // default. A view preference, so it survives a restart.
+  const [showAll, setShowAll] = useState(() => localStorage.getItem('matrix.showAll') === '1')
+  const setShowAllPref = useCallback((all) => {
+    localStorage.setItem('matrix.showAll', all ? '1' : '0')
+    setShowAll(all)
+  }, [])
   const [expanded, setExpanded] = useState(null)
   const [running, setRunning] = useState(() => new Set())
   const [saving, setSaving] = useState(false)
@@ -111,8 +118,8 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
   }, [links])
 
   const audioNodes = useMemo(
-    () => nodes.filter(isAudioNode).sort((a, b) => displayName(a).localeCompare(displayName(b))),
-    [nodes]
+    () => nodes.filter(showAll ? () => true : isAudioNode).sort((a, b) => displayName(a).localeCompare(displayName(b))),
+    [nodes, showAll]
   )
 
   // Nodes that have at least one link (for "Solo conectados").
@@ -299,6 +306,22 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
             aria-label="Buscar nodos"
             className="w-44 bg-transparent border-none outline-none text-[#eceade] text-xs placeholder-[#9a988c]/60"
           />
+        </div>
+        <div className="flex items-center rounded-md border border-white/[0.08] overflow-hidden" role="group" aria-label="Nodos a mostrar">
+          {[[false, 'Actuales', 'Dispositivos y aplicaciones de audio en uso'], [true, 'Todos', 'Todos los nodos, incluidos los virtuales y los internos de Audibian']].map(([all, label, title]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={showAll === all}
+              title={title}
+              onClick={() => setShowAllPref(all)}
+              className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${showAll === all
+                ? 'bg-[#45d99a] text-black'
+                : 'bg-white/[0.04] text-[#9a988c]'}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <button
           type="button"

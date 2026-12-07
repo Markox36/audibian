@@ -3,7 +3,7 @@ import { RAIL_TEXT, RAIL_WIDTH } from './theme'
 
 
 function HeaderRail() {
-  const cells = ['Input', 'Sends', 'Output', 'Pan', 'Volume', 'Fader', 'Exclude']
+  const cells = ['Channel', 'Source', 'Pan', 'Volume', 'Fader', 'Sends', 'Exclude']
   return (
     <div
       className="grid h-full select-none"

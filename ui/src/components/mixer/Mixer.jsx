@@ -57,7 +57,6 @@ export default function Mixer({ graph }) {
       return next
     })
   }, [])
-
   const refreshLoadedMidi = () => {
     invoke('midi_loaded_channel_ids').then(ids => setLoadedMidiIds(new Set(ids))).catch(console.error)
   }
@@ -150,6 +149,19 @@ export default function Mixer({ graph }) {
   const handleMonoToggle = useCallback(async (id, mono) => {
     await invoke('set_input_mono', { id, mono }).catch(console.error)
     loadConfig()
+  }, [])
+  // The send toggle creates/removes a loopback module, so reload once it is
+  // done instead of waiting for the graph events to trigger it.
+  const handleToggleSend = useCallback(async (inputId, returnId, active) => {
+    await invoke('toggle_send', { inputId, returnId, active }).catch(handleError)
+    loadConfig()
+  }, [handleError])
+  // The knob already sent the level to the backend; keep the local copy in step.
+  const handleSendLevel = useCallback((inputId, returnId, level) => {
+    setConfig(c => ({
+      ...c,
+      sends: c.sends.map(s => s.input_channel_id === inputId && s.return_channel_id === returnId ? { ...s, level } : s),
+    }))
   }, [])
 
   // Mirrors `draggedInfo` so the dragover handler can read it without a state
@@ -360,6 +372,8 @@ export default function Mixer({ graph }) {
                 soloActive={soloSet.has(`in-${ch.id}`)}
                 onSoloToggle={handleSoloToggle}
                 onMonoToggle={handleMonoToggle}
+                onToggleSend={handleToggleSend}
+                onSendLevel={handleSendLevel}
                 onError={handleError}
                 onFaderDrag={onFaderDrag}
                 fxSelected={selectedFxId === ch.id}
@@ -381,6 +395,8 @@ export default function Mixer({ graph }) {
                 ch={ch}
                 returnChannels={sortedReturns}
                 sends={config.sends}
+                onToggleSend={handleToggleSend}
+                onSendLevel={handleSendLevel}
                 loaded={loadedMidiIds.has(ch.id)}
                 selected={selectedMidiId === ch.id}
                 onSelect={() => { setSelectedFxId(null); setSelectedMidiId(sel => sel === ch.id ? null : ch.id) }}

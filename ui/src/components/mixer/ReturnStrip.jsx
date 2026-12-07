@@ -78,20 +78,12 @@ const ReturnStrip = React.memo(function ReturnStrip({
         </button>
       </div>
 
-      {/* Row 2 — Sends placeholder (letter) */}
-      <div
-        className="flex items-center justify-center h-full w-full text-[10px] font-black tracking-widest bg-white/[0.05] border border-white/[0.11] rounded-sm"
-        style={{ color: accent }}
-      >
-        {letter}
-      </div>
-
-      {/* Row 3 — Output (BUS label) */}
+      {/* Row 2 — Output (BUS label) */}
       <div className="h-full w-full">
         <CellLabel>BUS</CellLabel>
       </div>
 
-      {/* Row 4 — Pan */}
+      {/* Row 3 — Pan */}
       <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
         <PanKnob
           value={ret.pan ?? 0}
@@ -100,7 +92,7 @@ const ReturnStrip = React.memo(function ReturnStrip({
         />
       </div>
 
-      {/* Row 5 — Volume */}
+      {/* Row 4 — Volume */}
       <div className="grid grid-cols-2 gap-1 w-full h-full">
         <button
           onDoubleClick={() => {
@@ -123,7 +115,7 @@ const ReturnStrip = React.memo(function ReturnStrip({
         </div>
       </div>
 
-      {/* Row 6 — Meter */}
+      {/* Row 5 — Meter */}
       <div className="h-full w-full min-h-0 relative">
         <MeterFader
           value={faderVal}
@@ -133,6 +125,14 @@ const ReturnStrip = React.memo(function ReturnStrip({
           onDragState={active => onFaderDrag(faderKey, active)}
           nodeName={ret.sink_name}
         />
+      </div>
+
+      {/* Row 6 — Sends placeholder (letter) */}
+      <div
+        className="flex items-center justify-center h-full w-full text-[10px] font-black tracking-widest bg-white/[0.05] border border-white/[0.11] rounded-sm"
+        style={{ color: accent }}
+      >
+        {letter}
       </div>
 
       {/* Row 7 — Exclude */}

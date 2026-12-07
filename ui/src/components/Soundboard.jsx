@@ -33,10 +33,9 @@ export default function Soundboard() {
   const [adding, setAdding] = useState(false)
   const [playError, setPlayError] = useState('')
   const [plays, setPlays] = useState({}) // id -> { n, ms } progress bar run
-  const [menu, setMenu] = useState(null) // { id, x, y, mode: 'main' | 'color' }
+  const [menu, setMenu] = useState(null) // { id, left, top, mode: 'main' | 'color' }
   const [capturing, setCapturing] = useState(null) // sound id awaiting a key
-  // Poll while there are sounds without a duration yet (background probe).
-  const pollRef = useRef(null)
+  const gridRef = useRef(null)
   const live = useRef({})
   live.current = { sounds, capturing, menu, trimming, renaming }
 
@@ -46,18 +45,23 @@ export default function Soundboard() {
 
   useEffect(() => { refresh() }, [refresh])
 
+  // Poll while there are sounds without a duration yet (background probe).
+  const needsPoll = sounds.some(s => s.duration_ms == null)
   useEffect(() => {
-    const needs = sounds.some(s => s.duration_ms == null)
-    if (!needs) {
-      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
-      return
-    }
-    if (pollRef.current) return
-    pollRef.current = setInterval(refresh, 500)
-    return () => {
-      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
-    }
-  }, [sounds, refresh])
+    if (!needsPoll) return
+    const t = setInterval(refresh, 500)
+    return () => clearInterval(t)
+  }, [needsPoll, refresh])
+
+  // A pointer press outside the menu closes it, so clicking another pad's
+  // button or right-clicking another pad goes straight to that pad's menu.
+  const menuOpen = menu != null
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e) => { if (!e.target.closest?.('[role="menu"]')) setMenu(null) }
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
+  }, [menuOpen])
 
   const handleAdd = async () => {
     if (adding) return
@@ -200,7 +204,13 @@ export default function Soundboard() {
   }, [])
 
   const menuSound = menu && sounds.find(s => s.id === menu.id)
-  const openMenu = (id, x, y) => setMenu({ id, x, y, mode: 'main' })
+  const openMenu = (id, card) => {
+    const box = gridRef.current
+    const W = 208, H = 200
+    const left = Math.max(4, Math.min(card.offsetLeft + card.offsetWidth - W, box.clientWidth - W - 4))
+    const top = Math.max(box.scrollTop + 4, Math.min(card.offsetTop + 32, box.scrollTop + box.clientHeight - H - 4))
+    setMenu({ id, left, top, mode: 'main' })
+  }
   const menuItem = 'w-full text-left px-3 py-1.5 text-[11px] text-neutral-200 hover:bg-white/[0.08] focus:bg-white/[0.08] focus:outline-none'
 
   return (
@@ -249,7 +259,7 @@ export default function Soundboard() {
       )}
 
       {/* Grid */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div ref={gridRef} className="relative flex-1 overflow-y-auto p-4">
         {sounds.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-neutral-500">
             <Music className="w-10 h-10 opacity-30 mb-3" />
@@ -266,7 +276,8 @@ export default function Soundboard() {
               return (
                 <div
                   key={s.id}
-                  onContextMenu={e => { e.preventDefault(); openMenu(s.id, e.clientX, e.clientY) }}
+                  data-pad=""
+                  onContextMenu={e => { e.preventDefault(); openMenu(s.id, e.currentTarget) }}
                   style={{ backgroundColor: `${color}26`, borderColor: `${color}99` }}
                   className="relative overflow-hidden rounded-xl border min-h-[110px] group"
                 >
@@ -296,7 +307,7 @@ export default function Soundboard() {
                         </div>
                       )}
                       <button
-                        onClick={e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(s.id, r.left, r.bottom) }}
+                        onClick={e => openMenu(s.id, e.currentTarget.closest('[data-pad]'))}
                         aria-label={`Opciones de ${s.name}`}
                         aria-haspopup="menu"
                         className="pointer-events-auto shrink-0 p-0.5 rounded text-neutral-300 hover:text-white hover:bg-black/30 focus-visible:ring-2 focus-visible:ring-white/60"
@@ -332,26 +343,15 @@ export default function Soundboard() {
             })}
           </div>
         )}
-      </div>
 
-      <div className="shrink-0 px-4 py-1.5 border-t border-white/[0.08] text-[9px] font-mono text-neutral-500 select-none">
-        Las teclas solo funcionan con la pestaña Soundboard abierta (no son atajos globales). Clic derecho o ⋯ para editar un pad.
-      </div>
-
-      {capturing != null && (
-        <div role="status" className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 rounded-md border border-[#45d99a]/60 bg-[#101013] px-4 py-2 text-[11px] text-neutral-100 shadow-2xl">
-          Pulsa una tecla para asignarla · Retroceso la borra · Esc cancela
-        </div>
-      )}
-
-      {/* Pad menu */}
-      {menu && menuSound && (
-        <div className="fixed inset-0 z-50" onClick={() => setMenu(null)} onContextMenu={e => { e.preventDefault(); setMenu(null) }}>
+        {/* Pad menu. Positioned inside the scroll area from the pad's layout
+            offsets: the root carries `zoom` (ui_scale), which made pointer
+            coordinates land the menu off-screen. */}
+        {menu && menuSound && (
           <div
             role="menu"
-            style={{ left: Math.max(4, Math.min(menu.x, window.innerWidth - 220)), top: Math.max(4, Math.min(menu.y, window.innerHeight - 260)) }}
-            className="absolute w-52 rounded-lg border border-white/[0.1] bg-[#1a1a1f] shadow-2xl py-1"
-            onClick={e => e.stopPropagation()}
+            style={{ left: menu.left, top: menu.top }}
+            className="absolute z-50 w-52 rounded-lg border border-white/[0.1] bg-[#1a1a1f] shadow-2xl py-1"
           >
             {menu.mode === 'main' ? (
               <>
@@ -390,8 +390,19 @@ export default function Soundboard() {
               </div>
             )}
           </div>
+        )}
+      </div>
+
+      <div className="shrink-0 px-4 py-1.5 border-t border-white/[0.08] text-[9px] font-mono text-neutral-500 select-none">
+        Las teclas solo funcionan con la pestaña Soundboard abierta (no son atajos globales). Clic derecho o ⋯ para editar un pad.
+      </div>
+
+      {capturing != null && (
+        <div role="status" className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 rounded-md border border-[#45d99a]/60 bg-[#101013] px-4 py-2 text-[11px] text-neutral-100 shadow-2xl">
+          Pulsa una tecla para asignarla · Retroceso la borra · Esc cancela
         </div>
       )}
+
 
 
       {/* Trim modal */}
