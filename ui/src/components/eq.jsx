@@ -239,6 +239,10 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
             aria-valuetext={`${band.frequency} Hz${hasGain ? `, ${band.gain_db.toFixed(1)} dB` : ''}, Q ${band.q.toFixed(2)}`}
             onFocus={() => onSelect(idx)}
             onKeyDown={e => onKeyDown(e, idx, band, hasGain)}
+            onDoubleClick={() => {
+              const d = DEFAULT_BANDS[idx]
+              if (d) onPatch(idx, { frequency: d.frequency, gain_db: d.gain_db, q: d.q })
+            }}
             onPointerDown={e => {
               e.currentTarget.setPointerCapture(e.pointerId)
               e.currentTarget.focus()

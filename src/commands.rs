@@ -820,6 +820,26 @@ pub fn set_volume(node_name: String, volume: f64) {
     set_volume_pactl(&node_name, volume);
 }
 
+/// Volume of any PipeWire node (app stream, source or sink) by id, via
+/// `wpctl`. `pactl` addresses sinks and sources by name, so it cannot reach
+/// an application's stream. 1.0 = 100%; the ceiling matches the mixer's.
+#[tauri::command(async)]
+pub fn get_node_volume(id: u32) -> Option<f32> {
+    let out = std::process::Command::new("wpctl")
+        .args(["get-volume", &id.to_string()])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout).split_whitespace().nth(1)?.parse().ok()
+}
+
+#[tauri::command(async)]
+pub fn set_node_volume(id: u32, volume: f32) {
+    let volume = volume.clamp(0.0, 4.0);
+    std::process::Command::new("wpctl")
+        .args(["set-volume", &id.to_string(), &format!("{volume:.2}")])
+        .spawn_detached();
+}
+
 #[tauri::command(async)]
 pub fn set_mute(node_name: String, muted: bool) {
     set_mute_pactl(&node_name, muted);

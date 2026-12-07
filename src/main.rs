@@ -367,6 +367,8 @@ fn main() {
             commands::set_master_sink,
             commands::set_volume,
             commands::set_mute,
+            commands::get_node_volume,
+            commands::set_node_volume,
             commands::reorder_channels,
             commands::set_channel_color,
             commands::set_global_scale,
