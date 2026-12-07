@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { createRafSend } from './mixer/rafSend'
 import { Search, X, Unplug } from 'lucide-react'
 
 const TYPE_COLOR = {
@@ -419,6 +420,51 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
   )
 }
 
+// General volume of a node, 0-400% (same ceiling as the mixer faders). Read
+// from wpctl when the row's "Avanzado" panel opens; writes are coalesced to
+// one per animation frame while dragging.
+function NodeVolume({ id }) {
+  const [pct, setPct] = useState(null)
+  const send = useMemo(createRafSend, [])
+
+  useEffect(() => {
+    let alive = true
+    invoke('get_node_volume', { id }).then(v => { if (alive && v != null) setPct(Math.round(v * 100)) })
+    return () => { alive = false }
+  }, [id])
+
+  if (pct == null) return null
+  const apply = v => {
+    setPct(v)
+    send.queue(() => invoke('set_node_volume', { id, volume: v / 100 }))
+  }
+  return (
+    <div className="border border-white/[0.08] rounded-lg bg-[#1e1e1e] w-fit self-start">
+      <div className="px-3 py-1.5 border-b border-white/[0.08] text-xs font-semibold text-[#eceade]">
+        Volumen general
+      </div>
+      <div className="flex items-center gap-2 p-3">
+        <input
+          type="range" min={0} max={400} step={1} value={pct}
+          aria-label="Volumen general"
+          onChange={e => apply(Number(e.target.value))}
+          onPointerUp={() => send.flush()}
+          onDoubleClick={() => { apply(100); send.flush() }}
+          className="w-56 accent-[#45d99a] cursor-pointer"
+        />
+        <span className="w-10 text-right text-[11px] font-mono text-[#eceade]">{pct}%</span>
+        <button
+          type="button"
+          onClick={() => apply(100)}
+          className="text-[10px] text-[#9a988c] hover:text-[#eceade] cursor-pointer"
+        >
+          100%
+        </button>
+      </div>
+    </div>
+  )
+}
+
 const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, onCycle, onTogglePort, portsOf, has }) {
   const tokens = modes ? modes.split(',') : []
   const name = displayName(row)
@@ -471,6 +517,7 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
         <tr>
           <td colSpan={cols.length + 1} className="bg-white/[0.02] border-b border-white/[0.05] p-0">
             <div className="sticky left-0 w-fit max-w-full p-3 flex flex-wrap gap-3">
+              <NodeVolume id={row.id} />
               {cols.map(dst => {
                 const outs = portsOf(row.id, 'Output')
                 const ins = portsOf(dst.id, 'Input')

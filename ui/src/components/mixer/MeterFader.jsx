@@ -104,6 +104,7 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
     <div
       ref={containerRef}
       onMouseDown={startDrag}
+      onDoubleClick={() => { apply(FADER_UNITY); send.flush() }}
       onKeyDown={onKeyDown}
       role="slider"
       tabIndex={0}

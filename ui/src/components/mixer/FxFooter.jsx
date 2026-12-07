@@ -56,13 +56,14 @@ function Device({ title, on, onToggle, onRemove, children, width }) {
   )
 }
 
-function Param({ label, value, unit, min, max, step, onChange, disabled }) {
+function Param({ label, value, unit, min, max, step, def, onChange, disabled }) {
   return (
     <label className={`flex items-center gap-2 text-[9px] font-mono ${disabled ? 'opacity-40' : ''}`} style={{ color: RAIL_TEXT }}>
       <span className="w-14 uppercase shrink-0">{label}</span>
       <input
         type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         onChange={e => onChange(parseFloat(e.target.value))}
+        onDoubleClick={def === undefined ? undefined : () => onChange(def)}
         className="flex-1 min-w-0 h-1 accent-[#45d99a] cursor-pointer"
       />
       <span className="w-14 text-right tabular-nums" style={{ color: CREAM }}>{value} {unit}</span>
@@ -253,11 +254,11 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
           {shown.includes('gate') && (
             <Device title="Gate" on={fx.gate.enabled} onToggle={() => patchGate({ enabled: !fx.gate.enabled })} onRemove={() => removeBuiltin('gate')} width={270}>
               <div className="flex flex-col gap-2.5">
-                <Param label="Umbral" unit="dB" min={-80} max={-10} step={1} value={fx.gate.threshold_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ threshold_db: v }, { stream: true })} />
-                <Param label="Reducción" unit="dB" min={-80} max={0} step={1} value={fx.gate.range_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ range_db: v }, { stream: true })} />
-                <Param label="Ataque" unit="ms" min={0.5} max={50} step={0.5} value={fx.gate.attack_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ attack_ms: v }, { stream: true })} />
-                <Param label="Hold" unit="ms" min={0} max={500} step={10} value={fx.gate.hold_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ hold_ms: v }, { stream: true })} />
-                <Param label="Release" unit="ms" min={10} max={1000} step={10} value={fx.gate.release_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ release_ms: v }, { stream: true })} />
+                <Param label="Umbral" unit="dB" min={-80} max={-10} step={1} value={fx.gate.threshold_db} def={DEFAULT_FX.gate.threshold_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ threshold_db: v }, { stream: true })} />
+                <Param label="Reducción" unit="dB" min={-80} max={0} step={1} value={fx.gate.range_db} def={DEFAULT_FX.gate.range_db} disabled={!fx.gate.enabled} onChange={v => patchGate({ range_db: v }, { stream: true })} />
+                <Param label="Ataque" unit="ms" min={0.5} max={50} step={0.5} value={fx.gate.attack_ms} def={DEFAULT_FX.gate.attack_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ attack_ms: v }, { stream: true })} />
+                <Param label="Hold" unit="ms" min={0} max={500} step={10} value={fx.gate.hold_ms} def={DEFAULT_FX.gate.hold_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ hold_ms: v }, { stream: true })} />
+                <Param label="Release" unit="ms" min={10} max={1000} step={10} value={fx.gate.release_ms} def={DEFAULT_FX.gate.release_ms} disabled={!fx.gate.enabled} onChange={v => patchGate({ release_ms: v }, { stream: true })} />
               </div>
             </Device>
           )}
