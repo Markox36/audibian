@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Search, X, Unplug } from 'lucide-react'
+import { Grid3x3, Search, X, Unplug } from 'lucide-react'
+import { ErrorNote, PaneHeader } from './Pane'
 
 const TYPE_COLOR = {
   'Audio/Source': '#5c8f7a',
@@ -46,7 +47,7 @@ const isAudioNode = (n) =>
 
 const EQ_CSS = `
 @keyframes mx-eq { 0%,100% { transform: scaleY(.3) } 50% { transform: scaleY(1) } }
-.mx-eq i { display:block; width:2px; height:10px; background:#45d99a; border-radius:1px; transform-origin:bottom; transform:scaleY(.6) }
+.mx-eq i { display:block; width:2px; height:10px; background:#98c379; border-radius:1px; transform-origin:bottom; transform:scaleY(.6) }
 @media (prefers-reduced-motion: no-preference) {
   .mx-eq i { animation: mx-eq .9s ease-in-out infinite }
   .mx-eq i:nth-child(2) { animation-delay: .3s }
@@ -252,11 +253,11 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
 
   if (!audioNodes.length) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#101013]">
-        <div className="flex flex-col items-center gap-3.5 p-8 rounded-2xl border border-white/[0.08] bg-[#1b1b1b] max-w-xs text-center">
-          <Unplug className="w-9 h-9 text-[#9a988c] opacity-50" />
-          <p className="text-sm font-semibold text-[#eceade]">No Audio Nodes Detected</p>
-          <p className="text-xs text-[#9a988c] leading-relaxed">
+      <div className="flex-1 flex items-center justify-center bg-pane">
+        <div className="flex flex-col items-center gap-3.5 p-8 max-w-xs text-center">
+          <Unplug className="w-9 h-9 text-muted opacity-50" />
+          <p className="text-sm font-medium text-ink">No Audio Nodes Detected</p>
+          <p className="text-xs text-muted leading-relaxed">
             Connect audio sources or streams to view them in the connection matrix.
           </p>
         </div>
@@ -269,7 +270,7 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
       <tr>
         <th
           colSpan={cols.length + 1}
-          className="sticky left-0 text-left bg-[#101013] px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#9a988c]"
+          className="sticky left-0 text-left bg-pane px-3 pt-3 pb-1 text-[11px] font-medium text-muted"
         >
           {title}
         </th>
@@ -293,21 +294,26 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
   )
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#101013] text-neutral-300 font-sans">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-pane text-ink font-sans">
       <style>{EQ_CSS}</style>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-white/[0.08] bg-[#1b1b1b]">
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/[0.04] border border-white/[0.08] rounded-md">
-          <Search className="w-3 h-3 text-[#9a988c] shrink-0" />
+      <PaneHeader Icon={Grid3x3} title="Matrix">
+        {status && (
+          <span role="status" className={`text-xs ${status.ok ? 'text-live' : 'text-danger'}`}>
+            {status.text}
+          </span>
+        )}
+        <div className="field flex items-center gap-1.5 focus-within:border-accent">
+          <Search className="w-3.5 h-3.5 text-muted shrink-0" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar..."
             aria-label="Buscar nodos"
-            className="w-44 bg-transparent border-none outline-none text-[#eceade] text-xs placeholder-[#9a988c]/60"
+            className="w-36 bg-transparent outline-none placeholder:text-muted"
           />
         </div>
-        <div className="flex items-center rounded-md border border-white/[0.08] overflow-hidden" role="group" aria-label="Nodos a mostrar">
+        <div className="flex h-7 items-center rounded-md border border-line p-0.5" role="group" aria-label="Nodos a mostrar">
           {[[false, 'Actuales', 'Dispositivos y aplicaciones de audio en uso'], [true, 'Todos', 'Todos los nodos, incluidos los virtuales y los internos de Audibian']].map(([all, label, title]) => (
             <button
               key={label}
@@ -315,9 +321,9 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
               aria-pressed={showAll === all}
               title={title}
               onClick={() => setShowAllPref(all)}
-              className={`px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer ${showAll === all
-                ? 'bg-[#45d99a] text-black'
-                : 'bg-white/[0.04] text-[#9a988c]'}`}
+              className={`h-full rounded px-2 text-xs transition-colors ${showAll === all
+                ? 'bg-raised text-ink'
+                : 'text-muted hover:text-ink'}`}
             >
               {label}
             </button>
@@ -327,18 +333,10 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
           type="button"
           aria-pressed={onlyConnected}
           onClick={() => setOnlyConnected(v => !v)}
-          className={`px-2.5 py-1.5 rounded-md border text-[11px] font-semibold cursor-pointer ${onlyConnected
-            ? 'bg-[#45d99a] border-[#45d99a] text-black'
-            : 'bg-white/[0.04] border-white/[0.08] text-[#9a988c]'}`}
+          className={onlyConnected ? 'btn-primary px-2.5' : 'btn'}
         >
           Solo conectados
         </button>
-        <div className="flex-1" />
-        {status && (
-          <span role="status" className={`text-[11px] ${status.ok ? 'text-[#45d99a]' : 'text-[#ff9b9d]'}`}>
-            {status.text}
-          </span>
-        )}
         {saveOpen ? (
           <form onSubmit={saveProfile} className="flex items-center gap-1.5">
             <input
@@ -347,12 +345,12 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
               onChange={e => setProfileName(e.target.value)}
               placeholder="Nombre del perfil"
               aria-label="Nombre del perfil"
-              className="w-40 px-2.5 py-1.5 bg-white/[0.04] border border-white/[0.08] rounded-md outline-none text-[#eceade] text-xs placeholder-[#9a988c]/60"
+              className="field w-40"
             />
             <button
               type="submit"
               disabled={saving || !profileName.trim()}
-              className="px-2.5 py-1.5 rounded-md bg-[#45d99a] text-black text-[11px] font-semibold cursor-pointer disabled:opacity-40"
+              className="btn-primary"
             >
               Guardar
             </button>
@@ -360,48 +358,41 @@ export default function Matrix({ graph, onCreateLink, onDestroyLink }) {
               type="button"
               onClick={() => setSaveOpen(false)}
               aria-label="Cancelar"
-              className="p-1.5 rounded-md border border-white/[0.08] text-[#9a988c] cursor-pointer"
+              className="icon-btn"
             >
-              <X className="w-3 h-3" />
+              <X className="w-4 h-4" />
             </button>
           </form>
         ) : (
           <button
             type="button"
             onClick={() => { setSaveOpen(true); setStatus(null) }}
-            className="px-2.5 py-1.5 rounded-md border border-white/[0.08] bg-white/[0.05] text-[11px] font-semibold text-[#eceade] cursor-pointer hover:bg-white/[0.1]"
+            className="btn"
           >
             Guardar como perfil
           </button>
         )}
-      </div>
+      </PaneHeader>
 
-      {error && (
-        <div
-          role="alert"
-          className="mx-4 mt-2 rounded-sm border border-[#ff6b6e]/40 bg-[#ff6b6e]/10 px-3 py-2 text-[11px] text-[#ff9b9d]"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <div className="flex-1 overflow-auto">
         {rows.length === 0 || cols.length === 0 ? (
-          <div className="p-8 text-center text-[#9a988c] text-xs">Ningún nodo coincide con el filtro.</div>
+          <div className="p-8 text-center text-muted text-xs">Ningún nodo coincide con el filtro.</div>
         ) : (
-          <table className="border-separate border-spacing-0 text-[11px]">
+          <table className="border-separate border-spacing-0 text-xs">
             <thead>
               <tr>
-                <th className="sticky top-0 left-0 z-30 bg-[#101013] min-w-[200px] border-b border-white/[0.08]" />
+                <th className="sticky top-0 left-0 z-30 bg-pane min-w-[200px] border-b border-line" />
                 {cols.map(c => (
                   <th
                     key={c.id}
-                    className="sticky top-0 z-20 bg-[#101013] border-b border-white/[0.08] px-2 py-2 min-w-[96px] max-w-[140px] align-bottom"
+                    className="sticky top-0 z-20 bg-pane border-b border-line px-2 py-2 min-w-[96px] max-w-[140px] align-bottom"
                     title={displayName(c)}
                   >
                     <div className="flex items-center justify-center gap-1.5">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: nodeColor(c.media_class) }} />
-                      <span className="truncate text-[11px] font-semibold text-[#eceade]">{displayName(c)}</span>
+                      <span className="truncate text-xs font-medium text-ink">{displayName(c)}</span>
                       {running.has(c.id) && <Eq />}
                     </div>
                   </th>
@@ -427,17 +418,17 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
       <tr>
         <th
           scope="row"
-          className="sticky left-0 z-10 bg-[#101013] border-b border-white/[0.05] px-3 py-1.5 text-left font-normal min-w-[200px] max-w-[240px]"
+          className="sticky left-0 z-10 bg-pane border-b border-line px-3 py-1.5 text-left font-normal min-w-[200px] max-w-[240px]"
         >
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: nodeColor(row.media_class) }} />
-            <span className="truncate text-xs font-semibold text-[#eceade]" title={name}>{name}</span>
+            <span className="truncate text-xs font-medium text-ink" title={name}>{name}</span>
             {active && <Eq />}
             <button
               type="button"
               onClick={() => onToggle(row.id)}
               aria-expanded={open}
-              className="ml-auto shrink-0 text-[10px] text-[#9a988c] hover:text-[#eceade] cursor-pointer"
+              className="ml-auto shrink-0 text-[11px] text-muted hover:text-ink cursor-pointer"
             >
               Avanzado {open ? '▴' : '▾'}
             </button>
@@ -449,17 +440,17 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
           const canStereo = t.endsWith('+')
           const label = LABEL[mode]
           return (
-            <td key={c.id} className="border-b border-white/[0.05] p-1 text-center">
+            <td key={c.id} className="border-b border-line p-1 text-center">
               <button
                 type="button"
                 onClick={() => onCycle(row, c, mode, canStereo)}
                 title={`${name} → ${displayName(c)}${label ? `: ${label}` : ''}`}
                 aria-label={`${name} a ${displayName(c)}: ${label ?? 'sin conexión'}`}
-                className={`w-full min-w-[64px] px-2 py-1 rounded-md border text-[10px] font-semibold cursor-pointer ${mode === 'none'
-                  ? 'border-transparent text-[#9a988c]/50 hover:bg-white/[0.06]'
+                className={`w-full min-w-[64px] px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer ${mode === 'none'
+                  ? 'border-transparent text-muted/50 hover:bg-raised hover:text-ink'
                   : mode === 'mixed'
-                    ? 'bg-[#45d99a]/[0.12] border-[#45d99a]/40 text-[#45d99a]'
-                    : 'bg-[#45d99a] border-[#45d99a] text-black'}`}
+                    ? 'bg-accent/[0.12] border-accent/40 text-accent'
+                    : 'shine hover:brightness-110'}`}
               >
                 {label ?? '—'}
               </button>
@@ -469,27 +460,27 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
       </tr>
       {open && portsOf && (
         <tr>
-          <td colSpan={cols.length + 1} className="bg-white/[0.02] border-b border-white/[0.05] p-0">
+          <td colSpan={cols.length + 1} className="bg-white/[0.02] border-b border-line p-0">
             <div className="sticky left-0 w-fit max-w-full p-3 flex flex-wrap gap-3">
               {cols.map(dst => {
                 const outs = portsOf(row.id, 'Output')
                 const ins = portsOf(dst.id, 'Input')
                 if (!ins.length) return null
                 return (
-                  <div key={dst.id} className="border border-white/[0.08] rounded-lg bg-[#1e1e1e] w-fit">
+                  <div key={dst.id} className="border border-line rounded-lg bg-panel w-fit">
                     <div
-                      className="px-3 py-1.5 border-b border-white/[0.08] text-xs font-semibold text-[#eceade]"
+                      className="px-3 py-1.5 border-b border-line text-xs font-medium text-ink"
                       style={{ borderLeft: `3px solid ${nodeColor(dst.media_class)}` }}
                     >
                       {displayName(dst)}
                     </div>
                     <div className="p-2 overflow-x-auto">
-                      <table className="border-separate border-spacing-1 text-[11px]">
+                      <table className="border-separate border-spacing-1 text-xs">
                         <thead>
                           <tr>
                             <th />
                             {ins.map(p => (
-                              <th key={p.id} className="text-[9px] font-mono font-semibold text-[#9a988c] px-1.5 py-0.5 text-center min-w-[44px] uppercase tracking-[0.03em]">
+                              <th key={p.id} className="text-[10px] font-mono font-medium text-muted px-1.5 py-0.5 text-center min-w-[44px]">
                                 {p.name}
                               </th>
                             ))}
@@ -498,8 +489,8 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
                         <tbody>
                           {outs.map(mp => (
                             <tr key={mp.id}>
-                              <td className="text-[10px] font-mono text-[#9a988c] px-2.5 py-1 text-right whitespace-nowrap">
-                                {mp.name} <span className="text-[#45d99a] font-bold">→</span>
+                              <td className="text-[11px] font-mono text-muted px-2.5 py-1 text-right whitespace-nowrap">
+                                {mp.name} <span className="text-accent font-medium">→</span>
                               </td>
                               {ins.map(ip => {
                                 const conn = has(mp.id, ip.id)
@@ -507,9 +498,9 @@ const Row = React.memo(function Row({ row, cols, modes, active, open, onToggle, 
                                   <td key={ip.id} className="p-0">
                                     <button
                                       type="button"
-                                      className={`mx-conn w-7 h-7 block mx-auto rounded-md cursor-pointer p-0 ${conn
-                                        ? 'bg-[#45d99a] border border-[#45d99a]/70'
-                                        : 'bg-white/[0.04] border border-white/[0.08]'}`}
+                                      className={`w-7 h-7 block mx-auto rounded-md cursor-pointer p-0 transition-colors ${conn
+                                        ? 'shine hover:brightness-110'
+                                        : 'bg-white/[0.04] border border-line hover:border-accent hover:bg-accent/30'}`}
                                       onClick={() => onTogglePort(row, dst, mp, ip)}
                                       aria-pressed={conn}
                                       title={conn ? `Desconectar ${mp.name} → ${ip.name}` : `Conectar ${mp.name} → ${ip.name}`}

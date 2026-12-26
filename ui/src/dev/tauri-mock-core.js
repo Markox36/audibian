@@ -85,7 +85,7 @@ const MIDI = [
 ]
 
 const handlers = {
-  get_mixer_config: () => state,
+  get_mixer_config: () => ({ ...state, midi_channels: MIDI }),
   get_solo_set: () => [],
   get_app_config: () => ({ ui_scale: 1.0, autostart: false, low_latency: false, default_profile: 'Streaming' }),
   list_profiles_info: () => [

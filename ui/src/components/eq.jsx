@@ -105,18 +105,18 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
     ctx.clearRect(0, 0, W, H)
 
     // Deep dark background
-    ctx.fillStyle = '#101013'
+    ctx.fillStyle = '#0d0e12'
     ctx.fillRect(0, 0, W, H)
 
     // Grid lines (dB)
-    ctx.strokeStyle = '#2a2a2a'
+    ctx.strokeStyle = '#1d1e23'
     ctx.lineWidth = 1
     for (let db = -24; db <= 24; db += 6) {
       const y = dbToY(db)
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke()
       if (db !== 0) {
-        ctx.fillStyle = '#4b5563'
-        ctx.font = '8px monospace'
+        ctx.fillStyle = '#8a8d95'
+        ctx.font = '9px monospace'
         ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, 4, y - 3)
       }
     }
@@ -125,17 +125,17 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
     const freqMarks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
     freqMarks.forEach(freq => {
       const x = freqToFrac(freq) * W
-      ctx.strokeStyle = '#2a2a2a'
+      ctx.strokeStyle = '#1d1e23'
       ctx.lineWidth = 1
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke()
       const label = freq >= 1000 ? `${freq / 1000}kHz` : `${freq}Hz`
-      ctx.fillStyle = '#4b5563'
-      ctx.font = '8px monospace'
+      ctx.fillStyle = '#8a8d95'
+      ctx.font = '9px monospace'
       ctx.fillText(label, x + 2, H - 4)
     })
 
     // Zero dB line
-    ctx.strokeStyle = '#333333'
+    ctx.strokeStyle = '#494a4f'
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(0, H / 2)
@@ -160,11 +160,11 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
     ctx.lineTo(W, H / 2)
     ctx.lineTo(0, H / 2)
     ctx.closePath()
-    ctx.fillStyle = 'rgba(69, 217, 154, 0.08)'
+    ctx.fillStyle = 'rgba(59, 140, 245, 0.12)'
     ctx.fill()
 
     // Curve line
-    ctx.strokeStyle = '#45d99a'
+    ctx.strokeStyle = '#3b8cf5'
     ctx.lineWidth = 2
     ctx.beginPath()
     for (let x = 0; x < W; x++) {
@@ -217,7 +217,7 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
   }
 
   return (
-    <div ref={boxRef} className="relative w-full border border-white/[0.08] bg-[#101013] rounded-lg my-3">
+    <div ref={boxRef} className="relative w-full border border-line bg-pane rounded-lg my-3">
       <canvas ref={canvasRef} width={900} height={PLOT_H} className="w-full h-32 block rounded-lg" />
       {bands.map((band, idx) => {
         if (!band.enabled || !Number.isFinite(band.frequency) || !Number.isFinite(band.gain_db)) return null
@@ -246,8 +246,8 @@ export function EqCurve({ bands, selected, onSelect, onPatch, onQ }) {
             }}
             onPointerMove={e => drag(e, idx, hasGain)}
             style={{ left: `${left}%`, top: `${top}%`, touchAction: 'none' }}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 flex items-center justify-center text-[8px] font-bold cursor-grab active:cursor-grabbing select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-              sel ? 'bg-[#45d99a] border-white text-black z-10' : 'bg-[#101013] border-[#45d99a] text-[#45d99a]'
+            className={`absolute -translate-x-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 flex items-center justify-center text-[10px] font-medium cursor-grab active:cursor-grabbing select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+              sel ? 'bg-accent border-white text-white z-10' : 'bg-pane border-accent text-accent'
             }`}
           >
             {idx + 1}

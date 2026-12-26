@@ -1,34 +1,25 @@
 import React from 'react'
-import { RAIL_TEXT, RAIL_WIDTH } from './theme'
+import { RAIL_WIDTH } from './theme'
 
 
 function HeaderRail() {
   const cells = ['Channel', 'Source', 'Pan', 'Volume', 'Fader', 'Sends', 'Exclude']
   return (
     <div
-      className="grid h-full select-none"
+      className="grid h-full select-none pointer-events-none py-[7px]"
       style={{
         gridRow: 'span 7',
         gridTemplateRows: 'subgrid',
-        padding: '4px 6px 6px 6px',
-        borderTop: '2px solid transparent',
         minWidth: RAIL_WIDTH,
       }}
     >
-      {cells.map((c, i) => (
-        <div
-          key={i}
-          className="flex items-center justify-end text-[9px] font-bold tracking-wider uppercase pr-2"
-          style={{ color: RAIL_TEXT, pointerEvents: 'none', height: '100%' }}
-        >
+      {cells.map(c => (
+        <div key={c} className="flex h-full items-center justify-end pr-2 text-[11px] text-muted">
           {c}
         </div>
       ))}
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Config modal
 
 export { HeaderRail }

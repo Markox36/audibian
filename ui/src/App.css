@@ -1,50 +1,14 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Percentages, not vh/vw: the root carries `zoom` (ui_scale) and viewport
+   units are not divided by it, so 100vw * 1.33 overflowed the window. */
+html, #root { height: 100%; width: 100%; }
 
-:root {
-  --bg:           #101013;
-  --surface:      rgba(255, 255, 255, 0.055);
-  --surface2:     rgba(255, 255, 255, 0.09);
-  --accent:       #45d99a;
-  --accent-hover: #6fe0b3;
-  --accent-dim:   rgba(69, 217, 154, 0.14);
-  --text:         #eceade;
-  --text-dim:     #9a988c;
-  --danger:       #ff6b6e;
-  --danger-hover: #ff8184;
-  --success:      #45d99a;
-  --border:       rgba(255, 255, 255, 0.14);
-  color-scheme: dark;
-}
+:root { color-scheme: dark; }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background: #101115;
+  color: #c4c7cd;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 14px;
   height: 100%;
   overflow: hidden;
 }
-
-/* ─── Matrix — split-panel UI ───────────────────────────────────── */
-.mx-conn:hover {
-  background: rgba(69, 217, 154, 0.35) !important;
-  border-color: rgba(69, 217, 154, 0.8) !important;
-  transform: scale(1.08);
-  transition: transform 80ms ease-out, background 80ms;
-}
-.mx-conn[aria-pressed="true"]:hover {
-  background: #6fe0b3 !important;
-}
-.mx-side-item:hover {
-  background: rgba(255, 255, 255, 0.05) !important;
-}
-.mx-btn:hover:not(:disabled) {
-  filter: brightness(1.18);
-}
-
-/* ─── Scrollbars ─────────────────────────────────────────────────────────── */
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }

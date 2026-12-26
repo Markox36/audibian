@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { CREAM, FAINT } from './theme'
+import { INK } from './theme'
 import { createRafSend } from './rafSend'
 
 // Rotary knob. Pan is the default use (-1..1, reset to centre); the sends use
@@ -79,16 +79,14 @@ function PanKnob({
       className="cursor-ns-resize"
     >
       {title && <title>{title(v)}</title>}
-      <circle cx={half} cy={half} r={radius} fill="#0d0d0d" stroke={FAINT} strokeWidth="1" />
-      <circle cx={half} cy={half} r={radius - 2} fill="#181818" />
+      <circle cx={half} cy={half} r={radius} fill="#2b2c31" stroke="rgba(212, 215, 222, 0.18)" strokeWidth="1" />
       <line
         x1={half} y1={half}
         x2={indicatorX} y2={indicatorY}
-        stroke={CREAM}
-        strokeWidth="1.5"
+        stroke={INK}
+        strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx={half} cy={half} r="1.5" fill={CREAM} />
     </svg>
   )
 }

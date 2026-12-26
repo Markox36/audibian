@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { CREAM, GREEN, GREEN_DIM, RAIL_TEXT, RED, faderToDb } from './theme'
+import { INK, LIVE, MUTED, RED, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
@@ -14,7 +14,6 @@ const MasterStrip = React.memo(function MasterStrip({
   masterSink, masterMuted, masterPan, sinkNodes,
   faderVal, setFader, onError, onFaderDrag,
 }) {
-  const accent = GREEN
   const [muted, setMuted] = useState(masterMuted)
   useEffect(() => { setMuted(masterMuted) }, [masterMuted])
 
@@ -25,34 +24,34 @@ const MasterStrip = React.memo(function MasterStrip({
   const faderTxt = faderToDb(faderVal)
 
   return (
-    <StripFrame accent={accent} editing dragClasses="">
+    <StripFrame editing dragClasses="">
       {/* Row 1 — Title */}
-      <div className="flex items-center justify-center h-full w-full bg-white/[0.09] border border-white/[0.11] rounded-sm">
-        <span className="text-[10px] font-black tracking-[0.15em] uppercase" style={{ color: accent }}>
+      <div className="flex items-center justify-center h-full w-full rounded-md">
+        <span className="text-[11px] font-medium" style={{ color: INK }}>
           Master
         </span>
       </div>
 
       {/* Row 2 — HW Sink Select */}
-      <div className="h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm overflow-hidden flex items-center">
+      <div className="h-full w-full cell overflow-hidden flex items-center">
         <select
           value={masterSink || ''}
           onChange={e => invoke('set_master_sink', { sinkName: e.target.value || null }).catch(onError)}
-          className="w-full h-full text-[9px] font-medium text-center focus:outline-none cursor-pointer bg-transparent border-none appearance-none px-1"
+          className="w-full h-full text-[10px] font-medium text-center focus:outline-none cursor-pointer bg-transparent border-none appearance-none px-1"
           style={{
-            color: CREAM,
+            color: INK,
             textAlignLast: 'center',
           }}
         >
-          <option value="" className="bg-[#121212]">—</option>
+          <option value="">—</option>
           {sinkNodes.map(n => (
-            <option key={n.id} value={n.name} className="bg-[#121212]">{n.nick || n.description || n.app_name || n.name}</option>
+            <option key={n.id} value={n.name}>{n.nick || n.description || n.app_name || n.name}</option>
           ))}
         </select>
       </div>
 
       {/* Row 3 — Pan */}
-      <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
+      <div className="w-full h-full flex items-center justify-center cell py-1">
         <PanKnob
           value={masterPan ?? 0}
           label="Pan Master"
@@ -67,16 +66,16 @@ const MasterStrip = React.memo(function MasterStrip({
             setFader('master', 100)
             invoke('set_master_volume', { volume: 1.0 }).catch(onError)
           }}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm cursor-pointer tabular-nums bg-white/[0.05] border border-white/[0.11] hover:bg-white/[0.10] transition-colors"
-          style={{ color: CREAM }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell cursor-pointer tabular-nums hover:bg-white/[0.08] transition-colors"
+          style={{ color: INK }}
           title="Volume — double-click to reset"
         >
           {faderTxt}
         </button>
         <div
           ref={readoutRef}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm tabular-nums border border-white/[0.11]"
-          style={{ backgroundColor: 'rgba(0,0,0,0.25)', color: GREEN }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell tabular-nums"
+          style={{ color: LIVE }}
           title="Peak (L+R max)"
         >
           -inf
@@ -96,8 +95,8 @@ const MasterStrip = React.memo(function MasterStrip({
       </div>
 
       {/* Row 6 — Stereo Label */}
-      <div className="flex items-center justify-center h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm" style={{ color: RAIL_TEXT }}>
-        <span className="text-[8px] uppercase tracking-wider font-semibold">stereo</span>
+      <div className="flex items-center justify-center h-full w-full cell" style={{ color: MUTED }}>
+        <span className="text-[10px] font-medium">stereo</span>
       </div>
 
       {/* Row 7 — Exclude */}
@@ -109,14 +108,13 @@ const MasterStrip = React.memo(function MasterStrip({
             invoke('set_master_mute', { muted: next })
               .catch(e => { setMuted(!next); onError(e) })
           }}
-          className="w-full h-6 rounded-sm text-[10px] font-bold flex items-center justify-center transition-colors"
+          className="w-full h-6 rounded-md text-[11px] font-medium flex items-center justify-center transition-colors"
           style={{
-            backgroundColor: muted ? RED : `${GREEN}22`,
-            color: muted ? 'white' : GREEN,
-            border: `1px solid ${muted ? RED : GREEN_DIM}`,
+            backgroundColor: muted ? RED : `${LIVE}1f`,
+            color: muted ? 'white' : LIVE,
           }}
         >
-          {muted ? 'MUTED' : 'LIVE'}
+          {muted ? 'Muted' : 'Live'}
         </button>
       </div>
     </StripFrame>

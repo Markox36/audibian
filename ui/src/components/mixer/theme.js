@@ -1,33 +1,27 @@
 // Shared tokens and pure helpers for the mixer.
 //
-// Colours also live in tailwind.config.js as the `mix-*` palette. These
-// constants exist for the cases Tailwind cannot express: values interpolated
-// into inline styles (meter fills, per-strip accents, canvas strokes).
-
-// Contrast note: the previous values sat between #0a0a0a and 2-6% white
-// overlays, so strips, cells and panel background were within a few percent
-// luminance of each other and the controls read as one dark mass. Panel and
-// strip are now separated by a visible step, and borders sit at an opacity
-// that actually draws an edge.
-export const CREAM     = '#eceade'
-export const GREEN     = '#45d99a'
-export const GREEN_DIM = 'rgba(69, 217, 154, 0.35)'
-export const RED       = '#ff6b6e'
-export const PANEL_BG  = '#101013'
-export const STRIP_BG  = 'rgba(255, 255, 255, 0.055)'
-export const RAIL_TEXT = 'rgba(255, 255, 255, 0.58)'
-export const FAINT     = 'rgba(255, 255, 255, 0.14)'
+// Colours also live in tailwind.config.js. These constants exist for the cases
+// Tailwind cannot express: values interpolated into inline styles.
+export const INK      = '#c4c7cd'
+export const MUTED    = '#8a8d95'
+export const LINE     = '#25262a'
+export const ACCENT   = '#3b8cf5'
+export const LIVE     = '#98c379'
+export const RED      = '#e06c75'
+export const PANE_BG  = '#0d0e12'
+// Fixed to the dB scale: green up to -18 dB, yellow at -9, red near 0.
+export const METER_BG = 'linear-gradient(to top, #98c379 70%, #e5c07b 85%, #e06c75 97%)'
 
 // Subgrid rows: Channel | Source | Pan | Volume | Meter | Sends | Exclude
 //
 // The meter row is the only flexible one: strips fill the panel from the top
 // to the bottom edge and the meter takes whatever the fixed rows leave.
 const ROW_HEIGHTS = {
-  input:   '58px', // name line + MONO / FX line
+  input:   '56px', // name line + MONO / FX line
   sends:   '84px',
   output:  '30px',
   pan:     '46px',
-  volume:  '26px',
+  volume:  '24px',
   meter:   'minmax(90px, 1fr)',
   exclude: '40px',
 }
@@ -48,7 +42,7 @@ export const RAIL_WIDTH  = 'clamp(58px, 5cqw, 78px)'
 // A collapsed strip keeps only its name and level bars.
 export const COLLAPSED_WIDTH = '34px'
 
-export const DB_TICKS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54]
+export const DB_TICKS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60]
 
 // PipeWire null-sinks report HARDWARE|DECIBEL_VOLUME and apply a cubic
 // (not linear) volume law: requesting `pactl set-sink-volume N%` yields a

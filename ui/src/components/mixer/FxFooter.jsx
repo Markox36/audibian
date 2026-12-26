@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Plus, Power, X } from 'lucide-react'
-import { CREAM, FAINT, GREEN, PANEL_BG, RAIL_TEXT, autoColor } from './theme'
+import { INK, LINE, MUTED, PANE_BG, autoColor } from './theme'
 import { DEFAULT_FX, isFxActive } from './fxParams'
 import { DEFAULT_BANDS, EqCurve, FILTER_TYPES, GAIN_TYPES, PRESETS, Q_MAX, Q_MIN, clamp } from '../eq'
 
@@ -31,46 +31,45 @@ function makeThrottle(ms) {
 function Device({ title, on, onToggle, onRemove, children, width }) {
   return (
     <div
-      className="shrink-0 flex flex-col rounded-sm border overflow-hidden"
-      style={{ width, borderColor: FAINT, backgroundColor: 'rgba(255,255,255,0.04)', opacity: on ? 1 : 0.7 }}
+      className="shrink-0 flex flex-col rounded-md border overflow-hidden"
+      style={{ width, borderColor: LINE, backgroundColor: '#15161a', opacity: on ? 1 : 0.7 }}
     >
-      <div className="flex items-center gap-2 px-2 py-1 border-b" style={{ borderColor: FAINT }}>
+      <div className="flex h-8 shrink-0 items-center gap-2 px-2">
         <button
           onClick={onToggle}
           aria-pressed={on}
           aria-label={`${title} ${on ? 'on' : 'off'}`}
-          className="w-4 h-4 rounded-sm flex items-center justify-center shrink-0"
-          style={{ backgroundColor: on ? GREEN : 'transparent', color: on ? 'black' : RAIL_TEXT, border: `1px solid ${on ? GREEN : FAINT}` }}
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${on ? 'shine' : 'glass'}`}
         >
           <Power className="w-2.5 h-2.5" />
         </button>
-        <span className="text-[10px] font-bold uppercase tracking-wider truncate flex-1" style={{ color: CREAM }}>{title}</span>
+        <span className="text-[11px] font-medium truncate flex-1" style={{ color: INK }}>{title}</span>
         {onRemove && (
-          <button onClick={onRemove} aria-label={`Quitar ${title}`} title="Quitar" className="hover:text-rose-400" style={{ color: RAIL_TEXT }}>
+          <button onClick={onRemove} aria-label={`Quitar ${title}`} title="Quitar" className="hover:text-danger" style={{ color: MUTED }}>
             <X className="w-3 h-3" />
           </button>
         )}
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto p-2">{children}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 pt-1">{children}</div>
     </div>
   )
 }
 
 function Param({ label, value, unit, min, max, step, onChange, disabled }) {
   return (
-    <label className={`flex items-center gap-2 text-[9px] font-mono ${disabled ? 'opacity-40' : ''}`} style={{ color: RAIL_TEXT }}>
-      <span className="w-14 uppercase shrink-0">{label}</span>
+    <label className={`flex items-center gap-2 text-[10px] font-mono ${disabled ? 'opacity-40' : ''}`} style={{ color: MUTED }}>
+      <span className="w-14 shrink-0">{label}</span>
       <input
         type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         onChange={e => onChange(parseFloat(e.target.value))}
-        className="flex-1 min-w-0 h-1 accent-[#45d99a] cursor-pointer"
+        className="flex-1 min-w-0 h-1 accent-accent cursor-pointer"
       />
-      <span className="w-14 text-right tabular-nums" style={{ color: CREAM }}>{value} {unit}</span>
+      <span className="w-14 text-right tabular-nums" style={{ color: INK }}>{value} {unit}</span>
     </label>
   )
 }
 
-const numInput = 'bg-white/[0.05] border border-white/[0.11] rounded-sm text-[10px] text-center font-mono px-1 py-0.5 w-full focus:outline-none focus:border-[#45d99a]'
+const numInput = 'field h-6 w-full min-w-0 px-1 text-center font-mono text-[11px]'
 
 // Curve plus a one-row-per-band table.
 function CompactEq({ bands, onChange }) {
@@ -96,27 +95,26 @@ function CompactEq({ bands, onChange }) {
           <button
             key={name}
             onClick={() => onChange(PRESETS[name])}
-            className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border hover:bg-white/[0.1]"
-            style={{ color: CREAM, borderColor: FAINT }}
+            className="btn h-6 px-2"
           >
             {name}
           </button>
         ))}
       </div>
      </div>
-      <div className="grid gap-x-1.5 gap-y-1 items-start content-start text-[9px] flex-1 min-w-0" style={{ gridTemplateColumns: 'auto 1fr 1fr 1fr 1fr', color: RAIL_TEXT }}>
-        {['', 'Tipo', 'Hz', 'dB', 'Q'].map((h, i) => <span key={i} className="uppercase font-bold">{h}</span>)}
+      <div className="grid gap-x-1.5 gap-y-1 items-center content-start text-[10px] flex-1 min-w-0" style={{ gridTemplateColumns: 'auto 1fr 1fr 1fr 1fr', color: MUTED }}>
+        {['', 'Tipo', 'Hz', 'dB', 'Q'].map((h, i) => <span key={i} className="font-medium">{h}</span>)}
         {bands.map((b, idx) => {
           const hasGain = GAIN_TYPES.includes(b.filter_type)
           return (
             <React.Fragment key={idx}>
-              <input type="checkbox" checked={b.enabled} onChange={e => patchBand(idx, { enabled: e.target.checked })} aria-label={`Banda ${idx + 1}`} className="accent-[#45d99a]" />
-              <select value={b.filter_type} onChange={e => patchBand(idx, { filter_type: e.target.value })} className="bg-transparent text-[10px] min-w-0 focus:outline-none" style={{ color: CREAM }}>
-                {FILTER_TYPES.map(t => <option key={t} value={t} className="bg-[#121212]">{t}</option>)}
+              <input type="checkbox" checked={b.enabled} onChange={e => patchBand(idx, { enabled: e.target.checked })} aria-label={`Banda ${idx + 1}`} className="accent-accent" />
+              <select value={b.filter_type} onChange={e => patchBand(idx, { filter_type: e.target.value })} className="field h-6 min-w-0 px-1.5 text-[11px]">
+                {FILTER_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
-              <input type="number" className={numInput} style={{ color: CREAM }} value={b.frequency} min="20" max="20000" onChange={e => patchBand(idx, { frequency: parseFloat(e.target.value) })} />
-              <input type="number" className={numInput} style={{ color: CREAM, opacity: hasGain ? 1 : 0.35 }} value={b.gain_db} min="-24" max="24" step="0.5" disabled={!hasGain} onChange={e => patchBand(idx, { gain_db: parseFloat(e.target.value) })} />
-              <input type="number" className={numInput} style={{ color: CREAM }} value={b.q} min={Q_MIN} max={Q_MAX} step="0.1" onChange={e => patchBand(idx, { q: parseFloat(e.target.value) })} />
+              <input type="number" className={numInput} value={b.frequency} min="20" max="20000" onChange={e => patchBand(idx, { frequency: parseFloat(e.target.value) })} />
+              <input type="number" className={numInput} style={{ opacity: hasGain ? 1 : 0.35 }} value={b.gain_db} min="-24" max="24" step="0.5" disabled={!hasGain} onChange={e => patchBand(idx, { gain_db: parseFloat(e.target.value) })} />
+              <input type="number" className={numInput} value={b.q} min={Q_MIN} max={Q_MAX} step="0.1" onChange={e => patchBand(idx, { q: parseFloat(e.target.value) })} />
             </React.Fragment>
           )
         })}
@@ -221,30 +219,30 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
   const active = isFxActive(fx)
 
   return (
-    <div className="shrink-0 border-t flex flex-col" style={{ backgroundColor: PANEL_BG, borderColor: FAINT, height: 270 }}>
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b" style={{ borderColor: FAINT }}>
+    <div className="shrink-0 border-t flex flex-col" style={{ backgroundColor: PANE_BG, borderColor: LINE, height: 270 }}>
+      <div className="flex items-center gap-2 px-3 pt-2">
         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accent }} />
-        <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: CREAM }}>{channel.name} · Efectos</span>
+        <span className="text-xs font-medium" style={{ color: INK }}>{channel.name} · Efectos</span>
         {hasSource && (
-          <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm" style={{ color: active ? 'black' : RAIL_TEXT, backgroundColor: active ? GREEN : 'transparent', border: `1px solid ${active ? GREEN : FAINT}` }}>
+          <span className={`text-[11px] ${active ? 'text-live' : 'text-muted'}`}>
             {active ? 'Activo' : 'Sin efectos'}
           </span>
         )}
-        <span className="text-[9px] flex-1 truncate" style={{ color: RAIL_TEXT }}>
+        <span className="text-[10px] flex-1 truncate" style={{ color: MUTED }}>
           Entrada → efectos → canal. Se oye en master, envíos y cascos.
         </span>
-        <button onClick={onClose} aria-label="Cerrar efectos" className="hover:text-white" style={{ color: RAIL_TEXT }}><X className="w-3.5 h-3.5" /></button>
+        <button onClick={onClose} aria-label="Cerrar efectos" className="hover:text-white" style={{ color: MUTED }}><X className="w-3.5 h-3.5" /></button>
       </div>
 
       {!hasSource ? (
-        <div className="flex-1 flex items-center justify-center text-[11px] text-center px-6" style={{ color: RAIL_TEXT }}>
+        <div className="flex-1 flex items-center justify-center text-xs text-center px-6" style={{ color: MUTED }}>
           Este canal no tiene una entrada de hardware. Elige un micro en el selector del canal para poder añadirle efectos.
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex gap-2 p-2 overflow-x-auto">
           {shown.includes('denoise') && (
             <Device title="Denoise · RNNoise" on={fx.denoise} onToggle={() => patch({ denoise: !fx.denoise })} onRemove={() => removeBuiltin('denoise')} width={170}>
-              <p className="text-[10px] leading-snug" style={{ color: RAIL_TEXT }}>
+              <p className="text-[11px] leading-snug" style={{ color: MUTED }}>
                 Quita ruido de fondo (ventilador, teclado, siseo) con una red neuronal pensada para voz. Añade unos 15 ms.
               </p>
             </Device>
@@ -278,11 +276,10 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
               onRemove={() => removePlugin(pl.id)}
             >
               <div className="flex flex-col gap-2">
-                <span className="text-[9px] font-mono break-all" style={{ color: RAIL_TEXT }}>VST3</span>
+                <span className="text-[10px] font-mono break-all" style={{ color: MUTED }}>VST3</span>
                 <button
                   onClick={() => toggleEditor(pl.id)}
-                  className="text-[10px] font-bold uppercase tracking-wider py-1 rounded-sm border hover:bg-white/[0.1]"
-                  style={{ color: CREAM, borderColor: FAINT }}
+                  className="btn"
                 >
                   {editorsOpen.includes(pl.id) ? 'Cerrar editor' : 'Abrir editor'}
                 </button>
@@ -290,33 +287,31 @@ function FxFooter({ channel, onClose, onSaved, onError }) {
             </Device>
           ))}
 
-          <div className="shrink-0 flex flex-col gap-2 rounded-sm border border-dashed p-2" style={{ width: 190, borderColor: FAINT }}>
-            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1" style={{ color: RAIL_TEXT }}><Plus className="w-3 h-3" />Añadir efecto</span>
+          <div className="shrink-0 flex flex-col gap-2 rounded-md border border-dashed p-2" style={{ width: 190, borderColor: LINE }}>
+            <span className="text-[11px] font-medium flex items-center gap-1" style={{ color: MUTED }}><Plus className="w-3 h-3" />Añadir efecto</span>
             <select
               value={addChoice}
               onChange={e => setAddChoice(e.target.value)}
-              className="bg-white/[0.05] border border-white/[0.11] rounded-sm text-[10px] py-1 px-1 focus:outline-none min-w-0"
-              style={{ color: CREAM }}
+              className="field min-w-0 px-1.5"
             >
-              <option value="" className="bg-[#121212]">— elegir —</option>
+              <option value="">— elegir —</option>
               {BUILTINS.some(b => !shown.includes(b.key)) && (
-                <optgroup label="Integrados" className="bg-[#121212]">
+                <optgroup label="Integrados">
                   {BUILTINS.filter(b => !shown.includes(b.key)).map(b => (
-                    <option key={b.key} value={`fx:${b.key}`} className="bg-[#121212]">{b.label}</option>
+                    <option key={b.key} value={`fx:${b.key}`}>{b.label}</option>
                   ))}
                 </optgroup>
               )}
               {vstPaths.length > 0 && (
-                <optgroup label="VST3" className="bg-[#121212]">
-                  {vstPaths.map(p => <option key={p} value={p} className="bg-[#121212]">{pluginName(p)}</option>)}
+                <optgroup label="VST3">
+                  {vstPaths.map(p => <option key={p} value={p}>{pluginName(p)}</option>)}
                 </optgroup>
               )}
             </select>
             <button
               onClick={addItem}
               disabled={!addChoice}
-              className="text-[10px] font-bold uppercase tracking-wider py-1 rounded-sm disabled:opacity-40"
-              style={{ backgroundColor: GREEN, color: 'black' }}
+              className="btn-primary"
             >
               Añadir
             </button>

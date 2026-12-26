@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react'
-import { CREAM, DB_TICKS, GREEN, RAIL_TEXT, RED } from './theme'
+import React, { forwardRef, useEffect, useMemo, useRef } from 'react'
+import { DB_TICKS, LINE, METER_BG, MUTED } from './theme'
 import { subscribeBars } from './meterStore'
 import { createRafSend } from './rafSend'
 
@@ -29,6 +29,17 @@ const FADER_UNITY = 100
 // Cap height, and the travel padding that keeps it inside the slot at either end.
 const CAP_H = 16
 const TRAVEL_PAD = 4
+
+// One meter bar. The colours are painted once and stay put; `ref` is the unlit
+// part over them, which the meter store scales from its top edge. `transform`
+// avoids a layout pass for every bar on every frame.
+const MeterBar = forwardRef(function MeterBar(_, ref) {
+  return (
+    <div className="relative flex-1 min-w-0 max-w-[12px]" style={{ background: METER_BG }}>
+      <div ref={ref} className="absolute inset-0 origin-top will-change-transform bg-pane" style={{ transform: 'scaleY(1)' }} />
+    </div>
+  )
+})
 
 // `nodeName` is the PipeWire sink the bars follow. Levels are NOT props: the
 // meter store writes the two bar elements directly, so a level change costs
@@ -84,22 +95,6 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
     else apply(Math.max(FADER_MIN, Math.min(FADER_MAX, value + step)))
   }
 
-  // The fill is a full-height element scaled from its bottom edge. Animating
-  // `transform` stays on the compositor; the previous `height` + height
-  // transition forced a layout pass for every bar on every frame.
-  const meterFill = (ref) => (
-    <div className="relative flex-1 min-w-0 max-w-[13px] rounded-[1px] border border-white/[0.07] bg-black/70 overflow-hidden">
-      <div
-        ref={ref}
-        className="absolute inset-0 origin-bottom will-change-transform"
-        style={{
-          transform: 'scaleY(0)',
-          background: `linear-gradient(to top, ${GREEN} 0%, ${GREEN} 78%, ${RED} 100%)`,
-        }}
-      />
-    </div>
-  )
-
   return (
     <div
       ref={containerRef}
@@ -111,13 +106,13 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
       aria-valuemin={FADER_MIN}
       aria-valuemax={FADER_MAX}
       aria-valuenow={Math.round(value)}
-      className="relative flex h-full w-full select-none cursor-ns-resize gap-1 rounded-sm border border-white/[0.09] bg-white/[0.04] px-1 pb-3 pt-1.5"
+      className="relative flex h-full w-full select-none cursor-ns-resize gap-1 cell px-1 py-1.5"
       style={{ minHeight: 0 }}
     >
       {/* dB scale */}
       <div
-        className="flex w-3.5 shrink-0 flex-col justify-between items-start text-[6.5px] font-mono leading-none"
-        style={{ color: RAIL_TEXT }}
+        className="flex w-3.5 shrink-0 flex-col justify-between items-start text-[8px] font-mono leading-none"
+        style={{ color: MUTED }}
       >
         {DB_TICKS.map(t => (
           <span key={t} className="tabular-nums">{t}</span>
@@ -126,8 +121,8 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
 
       {/* Stereo meters */}
       <div className="flex flex-1 min-w-0 justify-center gap-[3px]">
-        {meterFill(barLRef)}
-        {meterFill(barRRef)}
+        <MeterBar ref={barLRef} />
+        <MeterBar ref={barRRef} />
       </div>
 
       {/* Fader lane */}
@@ -135,15 +130,12 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
         {/* Routed slot the cap rides in */}
         <div
           className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full"
-          style={{
-            background: 'linear-gradient(to right, #000 0%, #1c1c1f 50%, #000 100%)',
-            boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.9)',
-          }}
+          style={{ backgroundColor: LINE }}
         />
-        {/* Unity mark */}
+        {/* Unity mark, level with the cap's grip line at 0 dB */}
         <div
           className="absolute left-0 right-0 h-px"
-          style={{ bottom: `calc(${TRAVEL_PAD}px + ${unityPct} * (100% - ${CAP_H + TRAVEL_PAD}px))`, backgroundColor: RAIL_TEXT, opacity: 0.5 }}
+          style={{ bottom: `calc(${TRAVEL_PAD + CAP_H / 2}px + ${unityPct} * (100% - ${CAP_H + TRAVEL_PAD}px))`, backgroundColor: MUTED, opacity: 0.5 }}
         />
         {/* Cap */}
         <div
@@ -151,28 +143,16 @@ function MeterFader({ value, onChange, onCommit, onDragState, nodeName, label = 
           style={{ bottom: `calc(${TRAVEL_PAD}px + ${pct} * (100% - ${CAP_H + TRAVEL_PAD}px))` }}
         >
           <div
-            className="relative w-full rounded-[3px]"
-            style={{
-              height: CAP_H,
-              background: 'linear-gradient(to bottom, #6e6e73 0%, #47474c 42%, #2c2c30 44%, #3c3c41 100%)',
-              border: '1px solid #101012',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.5)',
-            }}
+            className="relative w-full rounded-[5px] border border-white/20 shadow-md"
+            style={{ height: CAP_H, background: 'linear-gradient(#5a5c63, #35363c)' }}
           >
-            {/* Grip line across the middle, the way a real cap is moulded */}
-            <div
-              className="absolute inset-x-[2px] top-1/2 h-px -translate-y-1/2"
-              style={{ backgroundColor: CREAM, opacity: 0.85, boxShadow: '0 1px 0 rgba(0,0,0,0.6)' }}
-            />
+            {/* Grip line at the exact level */}
+            <div className="absolute inset-x-1 top-1/2 h-px -translate-y-1/2 bg-ink" />
           </div>
         </div>
-      </div>
-
-      <div className="absolute bottom-0.5 left-1.5 text-[6.5px] font-mono" style={{ color: RAIL_TEXT }}>
-        db
       </div>
     </div>
   )
 }
 
-export { MeterFader }
+export { MeterBar, MeterFader }

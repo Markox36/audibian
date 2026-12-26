@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Star, Trash2, Save, Settings2, Sparkles, FolderHeart, RefreshCw, Pencil, Copy } from 'lucide-react'
+import { Star, Trash2, Save, Sparkles, Layers, RefreshCw, Pencil, Copy } from 'lucide-react'
+import { PaneHeader } from './Pane'
 
 const ACTIVE_KEY = 'audibian.activeProfile'
 
@@ -117,46 +118,39 @@ export default function Profiles() {
     }).catch(e => showStatus(`Error: ${e}`))
   }
 
-  const iconBtn = 'p-1.5 rounded text-neutral-500 hover:text-neutral-100 hover:bg-white/[0.1] transition-colors'
+  const iconBtn = 'p-1.5 rounded text-muted hover:text-white hover:bg-white/[0.1] transition-colors'
 
   return (
-    <div className="flex-1 overflow-auto bg-[#101013] p-6 flex flex-col gap-6 text-neutral-300 font-sans">
+    <div className="flex-1 min-h-0 bg-pane flex flex-col text-ink font-sans">
       {status && (
-        <div role="status" className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-white/[0.05] border border-white/10 text-neutral-100 px-4 py-3 rounded-lg shadow-2xl">
-          <Sparkles className="w-4 h-4 text-[#45d99a]" />
-          <span className="text-xs font-semibold">{status}</span>
+        <div role="status" className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-panel border border-line-strong text-ink px-4 py-3 rounded-lg shadow-2xl">
+          <Sparkles className="w-4 h-4 text-accent" />
+          <span className="text-xs font-medium">{status}</span>
         </div>
       )}
 
-      <div className="max-w-5xl w-full mx-auto flex flex-col gap-6">
-        <div className="border border-white/[0.08] bg-white/[0.05] rounded-xl p-6 flex flex-col gap-5 shadow-lg">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-            <div className="flex items-center gap-3">
-              <FolderHeart className="w-5 h-5 text-[#45d99a]" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-200">Perfiles</h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                placeholder="Nombre del perfil nuevo…"
-                value={newName}
-                onChange={e => setNewName(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && saveCurrent(newName.trim())}
-                className="bg-white/[0.05] border border-white/10 text-xs text-neutral-100 rounded-md py-1.5 px-3 w-52 placeholder-neutral-600 focus:outline-none focus:ring-1 focus:ring-[#45d99a] focus:border-[#45d99a]"
-              />
-              <button
-                onClick={() => saveCurrent(newName.trim())}
-                disabled={!newName.trim()}
-                className="inline-flex items-center gap-1.5 bg-[#45d99a] hover:bg-[#6fe0b3] disabled:opacity-40 disabled:hover:bg-[#45d99a] text-black font-extrabold text-[10px] tracking-wider uppercase py-1.5 px-3 rounded-md transition-colors"
-              >
-                <Save className="w-3.5 h-3.5" />
-                Guardar actual
-              </button>
-            </div>
-          </div>
+      <PaneHeader Icon={Layers} title="Perfiles">
+        <input
+          type="text"
+          placeholder="Nombre del perfil nuevo…"
+          value={newName}
+          onChange={e => setNewName(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && saveCurrent(newName.trim())}
+          className="field w-52"
+        />
+        <button
+          onClick={() => saveCurrent(newName.trim())}
+          disabled={!newName.trim()}
+          className="btn-primary"
+        >
+          <Save className="w-3.5 h-3.5" />
+          Guardar actual
+        </button>
+      </PaneHeader>
 
+      <div className="flex-1 overflow-auto px-3 pb-3 flex flex-col gap-5">
           {profiles.length === 0 ? (
-            <div className="text-center py-8 text-xs text-neutral-500">
+            <div className="text-center py-8 text-xs text-muted">
               Aún no hay perfiles. Pon el mixer y la matriz como los quieres y pulsa «Guardar actual».
             </div>
           ) : (
@@ -169,10 +163,10 @@ export default function Profiles() {
                 return (
                   <div
                     key={p.name}
-                    className={`group relative flex flex-col rounded-xl border transition-all ${
+                    className={`group relative flex flex-col rounded-lg border transition-colors ${
                       isActive
-                        ? 'border-[#45d99a] bg-[#45d99a]/[0.14] shadow-[0_0_18px_rgba(69,217,154,0.2)]'
-                        : 'border-white/[0.08] bg-white/[0.04] hover:border-[#45d99a]/60'
+                        ? 'glass !border-accent'
+                        : 'border-line bg-panel hover:border-line-strong'
                     }`}
                   >
                     {isEditing ? (
@@ -180,7 +174,7 @@ export default function Profiles() {
                         className="flex flex-col gap-2 px-4 py-5"
                         onSubmit={e => { e.preventDefault(); commitEdit() }}
                       >
-                        <span className="text-[10px] uppercase tracking-wider text-neutral-500">
+                        <span className="text-[11px] text-muted">
                           {editing.kind === 'rename' ? 'Renombrar' : 'Duplicar como'}
                         </span>
                         <input
@@ -189,7 +183,7 @@ export default function Profiles() {
                           onChange={e => setEditing({ ...editing, value: e.target.value })}
                           onKeyDown={e => e.key === 'Escape' && setEditing(null)}
                           onBlur={commitEdit}
-                          className="bg-black/30 border border-white/10 text-sm text-neutral-100 rounded-md py-1 px-2 focus:outline-none focus:ring-1 focus:ring-[#45d99a]"
+                          className="field"
                         />
                       </form>
                     ) : (
@@ -198,19 +192,19 @@ export default function Profiles() {
                         title={`Aplicar "${p.name}"`}
                         className="flex flex-col items-center gap-1.5 px-4 pt-6 pb-4 text-center cursor-pointer"
                       >
-                        <span className="text-[15px] font-bold text-neutral-100 break-words max-w-full">{p.name}</span>
-                        <span className="text-[10px] text-neutral-500">
+                        <span className="text-[15px] font-medium text-ink break-words max-w-full">{p.name}</span>
+                        <span className="text-[11px] text-muted">
                           {p.channels} canales · {p.links} enlaces
                         </span>
-                        <span className="text-[10px] text-neutral-500" title={created?.toLocaleString('es')}>
+                        <span className="text-[11px] text-muted" title={created?.toLocaleString('es')}>
                           {created ? `guardado ${relativeDate(created)}` : ''}
                         </span>
-                        {isActive && <span className="text-[10px] font-semibold text-[#45d99a]">● activo</span>}
+                        {isActive && <span className="text-[11px] text-live">● activo</span>}
                       </button>
                     )}
 
                     {isDefault && (
-                      <Star className="absolute top-2 left-2 w-3.5 h-3.5 text-[#45d99a] fill-current" aria-label="Perfil de arranque" />
+                      <Star className="absolute top-2 left-2 w-3.5 h-3.5 text-accent fill-current" aria-label="Perfil de arranque" />
                     )}
 
                     {!isEditing && (
@@ -218,7 +212,7 @@ export default function Profiles() {
                         <button
                           onClick={() => setDefaultProfile(isDefault ? '' : p.name)}
                           title={isDefault ? 'Quitar perfil de arranque' : 'Usar al arrancar'}
-                          className={`${iconBtn} ${isDefault ? '!text-[#45d99a]' : ''}`}
+                          className={`${iconBtn} ${isDefault ? '!text-accent' : ''}`}
                         >
                           <Star className="w-3.5 h-3.5 fill-current" />
                         </button>
@@ -231,7 +225,7 @@ export default function Profiles() {
                         <button onClick={() => setEditing({ kind: 'duplicate', name: p.name, value: `${p.name} copia` })} title="Duplicar" className={iconBtn}>
                           <Copy className="w-3.5 h-3.5" />
                         </button>
-                        <button onClick={() => deleteProfile(p.name)} title="Borrar" className={`${iconBtn} hover:!text-rose-400`}>
+                        <button onClick={() => deleteProfile(p.name)} title="Borrar" className={`${iconBtn} hover:!text-danger`}>
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -241,23 +235,17 @@ export default function Profiles() {
               })}
             </div>
           )}
-        </div>
 
         {config && (
-          <div className="border border-white/[0.08] bg-white/[0.05] rounded-xl p-6 flex flex-col gap-4 shadow-lg">
-            <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
-              <Settings2 className="w-5 h-5 text-[#45d99a]" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-200">Arranque</h2>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-line pt-4">
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-neutral-300">Perfil de arranque</span>
-                <span className="text-[11px] text-neutral-500">Se aplica solo cuando PipeWire conecta</span>
+                <span className="text-xs font-medium text-ink">Perfil de arranque</span>
+                <span className="text-xs text-muted">Se aplica solo cuando PipeWire conecta</span>
               </div>
               <select
                 value={config.default_profile || ''}
                 onChange={e => setDefaultProfile(e.target.value)}
-                className="bg-white/[0.05] border border-white/10 text-xs text-neutral-100 rounded-md py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-[#45d99a] cursor-pointer"
+                className="field"
               >
                 <option value="">— Ninguno —</option>
                 {profiles.map(p => (
@@ -265,7 +253,6 @@ export default function Profiles() {
                 ))}
               </select>
             </div>
-          </div>
         )}
       </div>
     </div>

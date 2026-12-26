@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { Plus, Sparkles, X, Activity } from 'lucide-react'
-import { COLLAPSED_WIDTH, CREAM, FAINT, GREEN, GRID_TEMPLATE, PANEL_BG, RAIL_TEXT, RAIL_WIDTH, STRIP_BG, STRIP_WIDTH, autoColor } from './theme'
+import { Plus, SlidersVertical, Sparkles } from 'lucide-react'
+import { ErrorNote, Modal, PaneHeader } from '../Pane'
+import { ACCENT, COLLAPSED_WIDTH, GRID_TEMPLATE, INK, LINE, MUTED, PANE_BG, RAIL_WIDTH, STRIP_WIDTH, autoColor } from './theme'
 import { CollapsedStrip } from './CollapsedStrip'
 import { ConfigModal } from './ConfigModal'
 import { HeaderRail } from './HeaderRail'
@@ -13,6 +14,32 @@ import { FxFooter } from './FxFooter'
 import { PluginFooter } from './PluginFooter'
 import { ReturnStrip } from './ReturnStrip'
 
+
+function NameDialog({ title, value, onChange, onConfirm, onClose }) {
+  return (
+    <Modal
+      Icon={Plus}
+      title={title}
+      onClose={onClose}
+      footer={
+        <>
+          <button onClick={onClose} className="btn">Cancel</button>
+          <button onClick={onConfirm} className="btn-primary">Create</button>
+        </>
+      }
+    >
+      <input
+        type="text"
+        aria-label="Name"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') onConfirm(); if (e.key === 'Escape') onClose() }}
+        autoFocus
+        className="field"
+      />
+    </Modal>
+  )
+}
 
 export default function Mixer({ graph }) {
   const [config, setConfig] = useState({
@@ -254,63 +281,47 @@ export default function Mixer({ graph }) {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8" style={{ backgroundColor: PANEL_BG }}>
+      <div className="flex-1 flex flex-col items-center justify-center p-8" style={{ backgroundColor: PANE_BG }}>
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 animate-spin" style={{ color: GREEN }} />
-          <span className="text-xs font-semibold uppercase tracking-wider font-mono" style={{ color: CREAM }}>Initializing Mixer…</span>
+          <Sparkles className="w-5 h-5 animate-spin" style={{ color: ACCENT }} />
+          <span className="text-xs font-medium font-mono" style={{ color: INK }}>Initializing Mixer…</span>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden" style={{ backgroundColor: PANEL_BG, color: CREAM }}>
+    <div className="flex-1 flex flex-col h-full overflow-hidden" style={{ backgroundColor: PANE_BG, color: INK }}>
 
-      {/* ─── Control Bar ─── */}
-      <div className="flex flex-wrap items-center justify-between px-3 sm:px-4 py-1.5 gap-2 sm:gap-3 min-h-[42px] shrink-0 text-xs select-none border-b border-white/[0.05]">
-        <div className="flex items-center gap-3 shrink-0">
-          <Activity className="w-3.5 h-3.5" style={{ color: GREEN }} />
-          <span className="text-[10px] font-black tracking-[0.22em] uppercase" style={{ color: CREAM }}>Mixer</span>
-          <span className="text-[9px] font-mono" style={{ color: RAIL_TEXT }}>
-            {sortedInputs.length} in · {sortedMidi.length} midi · {sortedReturns.length} ret
-          </span>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+      <PaneHeader
+        Icon={SlidersVertical}
+        title="Mixer"
+        detail={`${sortedInputs.length} in · ${sortedMidi.length} midi · ${sortedReturns.length} ret`}
+      >
           <button
             onClick={openNewInputDialog}
-            className="text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md flex items-center gap-1.5"
-            style={{ backgroundColor: STRIP_BG, color: CREAM, border: `1px solid ${FAINT}` }}
+            className="btn"
           >
-            <Plus className="w-3 h-3" style={{ color: GREEN }} />
+            <Plus className="h-3.5 w-3.5" />
             Input
           </button>
           <button
             onClick={() => invoke('midi_channel_add', { name: `MIDI ${sortedMidi.length + 1}` }).then(loadConfig).catch(console.error)}
-            className="text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md flex items-center gap-1.5"
-            style={{ backgroundColor: STRIP_BG, color: CREAM, border: `1px solid ${FAINT}` }}
+            className="btn"
           >
-            <Plus className="w-3 h-3" style={{ color: GREEN }} />
+            <Plus className="h-3.5 w-3.5" />
             MIDI
           </button>
           <button
             onClick={openNewReturnDialog}
-            className="text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md flex items-center gap-1.5"
-            style={{ backgroundColor: STRIP_BG, color: CREAM, border: `1px solid ${FAINT}` }}
+            className="btn"
           >
-            <Plus className="w-3 h-3" style={{ color: GREEN }} />
+            <Plus className="h-3.5 w-3.5" />
             Return
           </button>
-        </div>
-      </div>
+      </PaneHeader>
 
-      {error && (
-        <div
-          role="alert"
-          className="mx-4 mt-2 rounded-sm border border-[#ff6b6e]/40 bg-[#ff6b6e]/10 px-3 py-2 text-[10px] text-[#ff9b9d]"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       {/* ─── Mixer: inputs | returns | master ───
           Three regions, each its own grid over the same row template, so the
@@ -319,7 +330,7 @@ export default function Mixer({ graph }) {
           left to give, and the input block scrolls rather than crush strips. */}
       <div
         className="flex-1 flex min-h-0"
-        style={{ backgroundColor: PANEL_BG, padding: '0.75em 1em 1em 1em', gap: 8, containerType: 'inline-size' }}
+        style={{ backgroundColor: PANE_BG, padding: '0 8px 8px', gap: 4, containerType: 'inline-size' }}
       >
         <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden">
           <div
@@ -334,7 +345,7 @@ export default function Mixer({ graph }) {
                 ...sortedMidi.map(ch => collapsed.has(`midi-${ch.id}`) ? COLLAPSED_WIDTH : STRIP_WIDTH),
               ].join(' '),
               rowGap: 4,
-              columnGap: 8,
+              columnGap: 6,
               // Never below the strips' own width: the region scrolls instead
               // of squeezing them, which keeps the controls reachable.
               minWidth: 'max-content',
@@ -417,20 +428,15 @@ export default function Mixer({ graph }) {
         <div className="relative shrink-0" style={{ width: 17 }} aria-hidden="true">
           <div
             className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
-            style={{
-              background:
-                'linear-gradient(to bottom, transparent, rgba(255,255,255,0.26) 10%, rgba(255,255,255,0.26) 90%, transparent)',
-              boxShadow: '1px 0 0 rgba(0,0,0,0.6)',
-            }}
+            style={{ backgroundColor: LINE }}
           />
           <div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[8px] font-bold uppercase tracking-[0.2em]"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-medium"
             style={{
-              color: RAIL_TEXT,
-              opacity: 0.75,
+              color: MUTED,
               writingMode: 'vertical-rl',
               transform: 'translate(-50%, -50%) rotate(180deg)',
-              backgroundColor: PANEL_BG,
+              backgroundColor: PANE_BG,
               padding: '6px 1px',
             }}
           >
@@ -450,7 +456,7 @@ export default function Mixer({ graph }) {
                 .map(ret => collapsed.has(`ret-${ret.id}`) ? COLLAPSED_WIDTH : STRIP_WIDTH)
                 .join(' '),
               rowGap: 4,
-              columnGap: 8,
+              columnGap: 6,
               minWidth: 'max-content',
             }}
           >
@@ -530,61 +536,23 @@ export default function Mixer({ graph }) {
       {modal && <ConfigModal modal={modal} onSave={saveModal} onCancel={() => setModal(null)} />}
 
       {newInputDialog !== null && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setNewInputDialog(null)}>
-          <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg shadow-2xl max-w-sm w-full flex flex-col gap-4 p-4" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-              <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4" style={{ color: GREEN }} />
-                <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: CREAM }}>New Input</span>
-              </div>
-              <button onClick={() => setNewInputDialog(null)} className="text-neutral-500 hover:text-neutral-200">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <input
-              type="text"
-              value={newInputDialog}
-              onChange={e => setNewInputDialog(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') confirmAddInput(); if (e.key === 'Escape') setNewInputDialog(null) }}
-              autoFocus
-              className="bg-black/40 border border-white/[0.08] text-xs rounded-md py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-[#3ecf8e] w-full"
-              style={{ color: CREAM }}
-            />
-            <div className="flex items-center justify-end gap-2 border-t border-white/[0.08] pt-3">
-              <button onClick={() => setNewInputDialog(null)} className="bg-white/[0.05] border border-white/[0.08] text-xs font-semibold py-1.5 px-4 rounded-md" style={{ color: CREAM }}>Cancel</button>
-              <button onClick={confirmAddInput} className="text-xs font-bold py-1.5 px-4 rounded-md" style={{ backgroundColor: GREEN, color: 'black' }}>Create</button>
-            </div>
-          </div>
-        </div>
+        <NameDialog
+          title="New input"
+          value={newInputDialog}
+          onChange={setNewInputDialog}
+          onConfirm={confirmAddInput}
+          onClose={() => setNewInputDialog(null)}
+        />
       )}
 
       {newReturnDialog !== null && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setNewReturnDialog(null)}>
-          <div className="bg-[#1a1a1a] border border-white/[0.08] rounded-lg shadow-2xl max-w-sm w-full flex flex-col gap-4 p-4" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-              <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4" style={{ color: GREEN }} />
-                <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: CREAM }}>New Return</span>
-              </div>
-              <button onClick={() => setNewReturnDialog(null)} className="text-neutral-500 hover:text-neutral-200">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <input
-              type="text"
-              value={newReturnDialog}
-              onChange={e => setNewReturnDialog(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') confirmAddReturn(); if (e.key === 'Escape') setNewReturnDialog(null) }}
-              autoFocus
-              className="bg-black/40 border border-white/[0.08] text-xs rounded-md py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-[#3ecf8e] w-full"
-              style={{ color: CREAM }}
-            />
-            <div className="flex items-center justify-end gap-2 border-t border-white/[0.08] pt-3">
-              <button onClick={() => setNewReturnDialog(null)} className="bg-white/[0.05] border border-white/[0.08] text-xs font-semibold py-1.5 px-4 rounded-md" style={{ color: CREAM }}>Cancel</button>
-              <button onClick={confirmAddReturn} className="text-xs font-bold py-1.5 px-4 rounded-md" style={{ backgroundColor: GREEN, color: 'black' }}>Create</button>
-            </div>
-          </div>
-        </div>
+        <NameDialog
+          title="New return"
+          value={newReturnDialog}
+          onChange={setNewReturnDialog}
+          onConfirm={confirmAddReturn}
+          onClose={() => setNewReturnDialog(null)}
+        />
       )}
     </div>
   )

@@ -144,7 +144,7 @@ make arch       # PKGBUILD under packaging/arch
 
 ## Usage
 
-The window is organised in tabs: **Matrix · Mixer · Soundboard · Profiles · ⚙**. MIDI channels and strip effects (denoise, gate, EQ, VST3) live inside the Mixer.
+The left sidebar switches between **Matrix · Mixer · Soundboard · Perfiles · Ajustes**, and folds down to icons. MIDI channels and strip effects (denoise, gate, EQ, VST3) live inside the Mixer.
 
 ### Matrix
 
@@ -273,10 +273,10 @@ rename, duplicate or delete it.
 
 ### Settings
 
-The ⚙ tab has a sidebar: General (UI scale), Audio (low-latency PipeWire
+The Ajustes section has a menu: General (UI scale), Audio (low-latency PipeWire
 drop-in), Arranque (autostart, which writes `~/.config/autostart/audibian.desktop`,
-and the startup profile), Atajos and Acerca de. A status bar at the bottom of
-the window shows the PipeWire connection, the active profile, node/link counts
+and the startup profile), Atajos and Acerca de. The foot of the
+sidebar shows the PipeWire connection, the active profile, node/link counts
 and the quantum.
 
 ---

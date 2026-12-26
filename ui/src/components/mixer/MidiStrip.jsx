@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { X, Sparkles, ChevronsRightLeft } from 'lucide-react'
-import { CREAM, FAINT, GREEN, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
+import { INK, LIVE, MUTED, autoColor, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
@@ -40,20 +40,19 @@ const MidiStrip = React.memo(function MidiStrip({
       {/* Row 1 — name */}
       {/* Plain container: it holds the name <input>, which cannot live inside
           a <button>. Selecting the channel is the plugin badge below. */}
-      <div className="flex items-center gap-1 px-1 h-full w-full bg-white/[0.09] border border-white/[0.11] rounded-sm">
+      <div className="flex items-center gap-1 px-1 h-full w-full rounded-md">
         <input
           defaultValue={ch.name}
           key={ch.name}
           onBlur={e => invoke('midi_channel_rename', { id: ch.id, name: e.target.value }).catch(onError)}
           onMouseDown={e => e.stopPropagation()}
           onClick={e => e.stopPropagation()}
-          className="bg-transparent text-[10px] font-semibold text-center flex-1 min-w-0 focus:outline-none focus:bg-white/[0.05] rounded-sm py-0.5 truncate"
-          style={{ color: CREAM }}
+          className="bg-transparent text-xs font-medium px-1 flex-1 min-w-0 focus:outline-none focus:bg-raised rounded-md py-0.5 truncate"
+          style={{ color: INK }}
         />
         <button
           onClick={onCollapse}
-          className="shrink-0 hover:text-white transition-colors"
-          style={{ color: RAIL_TEXT }}
+          className="hidden shrink-0 text-muted hover:text-ink group-hover:block group-focus-within:block"
           title="Collapse"
           aria-label={`Collapse ${ch.name}`}
         >
@@ -64,28 +63,28 @@ const MidiStrip = React.memo(function MidiStrip({
       {/* Row 2 — Plugin badge + load state, click opens the device footer */}
       <button
         onClick={onSelect}
-        className="flex items-center justify-between gap-1 h-full w-full px-1 bg-white/[0.05] border border-white/[0.11] rounded-sm transition-colors hover:bg-white/[0.08]"
+        className="flex items-center justify-between gap-1 h-full w-full px-1 cell transition-colors hover:bg-white/[0.08]"
         title={plugin ? plugin.name : 'Add a plugin'}
       >
         <span className="flex items-center gap-1 min-w-0">
-          <Sparkles className="w-3 h-3 shrink-0" style={{ color: plugin ? accent : RAIL_TEXT }} />
+          <Sparkles className="w-3 h-3 shrink-0" style={{ color: plugin ? accent : MUTED }} />
           <span
-            className="text-[9px] font-semibold truncate"
-            style={{ color: plugin ? CREAM : RAIL_TEXT }}
+            className="text-[10px] font-medium truncate"
+            style={{ color: plugin ? INK : MUTED }}
           >
             {plugin ? plugin.name : 'Add Plugin'}
           </span>
         </span>
         <span
-          className="text-[8px] font-bold uppercase tracking-wider shrink-0"
-          style={{ color: loaded ? GREEN : RAIL_TEXT }}
+          className="text-[10px] font-medium shrink-0"
+          style={{ color: loaded ? LIVE : MUTED }}
         >
           {loaded ? '● Live' : plugin ? '○ Idle' : '—'}
         </span>
       </button>
 
       {/* Row 3 — Pan */}
-      <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
+      <div className="w-full h-full flex items-center justify-center cell py-1">
         <PanKnob
           value={ch.pan ?? 0}
           label={`Pan ${ch.name}`}
@@ -100,16 +99,16 @@ const MidiStrip = React.memo(function MidiStrip({
             setFader(faderKey, 100)
             invoke('midi_channel_set_volume', { id: ch.id, volume: 1.0 }).catch(onError)
           }}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm cursor-pointer tabular-nums bg-white/[0.05] border border-white/[0.11] hover:bg-white/[0.10] transition-colors"
-          style={{ color: CREAM }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell cursor-pointer tabular-nums hover:bg-white/[0.08] transition-colors"
+          style={{ color: INK }}
           title="Volume — double-click to reset"
         >
           {faderTxt}
         </button>
         <div
           ref={readoutRef}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm tabular-nums border border-white/[0.11]"
-          style={{ backgroundColor: 'rgba(0,0,0,0.25)', color: GREEN }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell tabular-nums"
+          style={{ color: LIVE }}
           title="Peak (L+R max)"
         >
           -inf
@@ -147,30 +146,19 @@ const MidiStrip = React.memo(function MidiStrip({
             invoke('midi_channel_set_mute', { id: ch.id, muted: next })
               .catch(e => { setMuted(!next); onError(e) })
           }}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: muted ? RED : 'transparent',
-            color: muted ? 'white' : CREAM,
-            border: `1px solid ${muted ? RED : FAINT}`,
-          }}
+          className={`key ${muted ? 'key-mute' : ''}`}
         >
           M
         </button>
         <button
           onClick={() => onSoloToggle(ch.id)}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: soloActive ? '#f5b94a' : 'transparent',
-            color: soloActive ? 'black' : CREAM,
-            border: `1px solid ${soloActive ? '#f5b94a' : FAINT}`,
-          }}
+          className={`key ${soloActive ? 'key-solo' : ''}`}
         >
           S
         </button>
         <button
           onClick={() => onRemove(ch.id)}
-          className="w-5 h-6 rounded-sm hover:text-rose-400 flex items-center justify-center transition-colors"
-          style={{ color: RAIL_TEXT, border: `1px solid ${FAINT}` }}
+          className="key hover:!text-danger"
         >
           <X className="w-3 h-3 mx-auto" />
         </button>

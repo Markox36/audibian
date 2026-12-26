@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
 import { Settings as SettingsIcon, Monitor, Volume2, Power, Keyboard, Info } from 'lucide-react'
+import { PaneHeader } from './Pane'
 
 const SCALE_PRESETS = [
   { label: '75%',  value: 0.75 },
@@ -44,20 +45,20 @@ const SHORTCUTS = [
 const Toggle = ({ label, hint, checked, onChange }) => (
   <label className="flex items-center justify-between gap-3 text-xs cursor-pointer">
     <span className="flex flex-col gap-1">
-      <span className="font-semibold text-neutral-300">{label}</span>
-      <span className="text-[11px] text-neutral-500">{hint}</span>
+      <span className="font-medium text-ink">{label}</span>
+      <span className="text-xs text-muted">{hint}</span>
     </span>
     <input
       type="checkbox"
       checked={checked}
       onChange={e => onChange(e.target.checked)}
-      className="h-4 w-4 accent-[#45d99a] cursor-pointer"
+      className="h-4 w-4 accent-accent cursor-pointer"
     />
   </label>
 )
 
 const Title = ({ children }) => (
-  <div className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">{children}</div>
+  <div className="text-xs font-medium text-muted">{children}</div>
 )
 
 const QUANTUMS = [64, 128, 256, 512, 1024, 2048]
@@ -66,13 +67,13 @@ const RATES = [44100, 48000, 88200, 96000]
 const SelectRow = ({ label, hint, value, onChange, options }) => (
   <label className="flex items-center justify-between gap-3 text-xs">
     <span className="flex flex-col gap-1">
-      <span className="font-semibold text-neutral-300">{label}</span>
-      <span className="text-[11px] text-neutral-500">{hint}</span>
+      <span className="font-medium text-ink">{label}</span>
+      <span className="text-xs text-muted">{hint}</span>
     </span>
     <select
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="shrink-0 bg-[#101013] border border-white/[0.08] rounded-md px-2 py-1.5 text-xs text-neutral-300 outline-none focus-visible:border-[#45d99a]"
+      className="field shrink-0"
     >
       {!options.some(([v]) => v === value) && <option value={value}>{value}</option>}
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -135,12 +136,10 @@ export default function Settings({ uiScale, onScaleChange }) {
   const profile = cfg.default_profile ?? ''
 
   return (
-    <div className="flex-1 flex min-h-0 bg-[#101013] text-neutral-300">
-      <nav aria-label="Categorías de ajustes" className="w-48 shrink-0 border-r border-white/[0.08] p-3 flex flex-col gap-1">
-        <div className="flex items-center gap-2 px-2 pb-3 text-sm font-bold uppercase tracking-wider text-neutral-200">
-          <SettingsIcon className="w-4 h-4 text-[#45d99a]" />
-          Ajustes
-        </div>
+    <div className="flex-1 flex flex-col min-h-0 bg-pane text-ink">
+      <PaneHeader Icon={SettingsIcon} title="Ajustes" />
+      <div className="flex-1 flex min-h-0">
+      <nav aria-label="Categorías de ajustes" className="w-48 shrink-0 px-2 flex flex-col gap-1">
         {CATEGORIES.map(({ id, label, Icon }) => {
           const active = cat === id
           return (
@@ -148,28 +147,24 @@ export default function Settings({ uiScale, onScaleChange }) {
               key={id}
               aria-current={active ? 'page' : undefined}
               onClick={() => setCat(id)}
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-left border transition-colors outline-none focus-visible:border-[#45d99a] ${
-                active
-                  ? 'bg-[#45d99a]/10 border-[#45d99a]/40 text-[#45d99a]'
-                  : 'border-transparent text-neutral-400 hover:bg-white/[0.05] hover:text-neutral-100'
-              }`}
+              className={`nav-item ${active ? 'glass' : ''}`}
             >
-              <Icon className="w-4 h-4" />
+              <span className={`tile ${active ? 'shine' : 'glass'}`}><Icon className="h-3.5 w-3.5" /></span>
               {label}
             </button>
           )
         })}
       </nav>
 
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-xl border border-white/[0.08] bg-white/[0.05] rounded-xl p-6 flex flex-col gap-5 shadow-xl">
-          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-200">
+      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-1.5">
+        <div className="max-w-xl flex flex-col gap-5">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h2 className="text-sm font-medium text-ink">
               {CATEGORIES.find(c => c.id === cat).label}
             </h2>
             <span
               role="status"
-              className={`text-[11px] font-semibold ${status?.ok ? 'text-[#45d99a]' : 'text-[#ff6b6e]'}`}
+              className={`text-xs font-medium ${status?.ok ? 'text-live' : 'text-danger'}`}
             >
               {status?.msg}
             </span>
@@ -185,11 +180,7 @@ export default function Settings({ uiScale, onScaleChange }) {
                     <button
                       key={p.value}
                       aria-pressed={isActive}
-                      className={`flex items-center justify-center rounded-md text-xs font-bold py-2 px-3 border transition-colors outline-none ${
-                        isActive
-                          ? 'bg-[#45d99a] border-[#45d99a] text-black hover:bg-[#6fe0b3]'
-                          : 'bg-white/[0.05] border-white/[0.08] text-neutral-400 hover:bg-white/[0.07] hover:text-neutral-100'
-                      }`}
+                      className={isActive ? 'btn-primary' : 'btn'}
                       onClick={() => save(p.value)}
                     >
                       {p.label}
@@ -197,9 +188,9 @@ export default function Settings({ uiScale, onScaleChange }) {
                   )
                 })}
               </div>
-              <div className="flex items-center justify-between text-xs text-neutral-500 font-mono pt-4 border-t border-white/[0.08]">
+              <div className="flex items-center justify-between text-xs text-muted font-mono pt-4 border-t border-line">
                 <span>Escala actual:</span>
-                <span className="font-bold text-neutral-400">
+                <span className="font-medium text-muted">
                   {Number.isFinite(uiScale) ? Math.round(uiScale * 100) : '—'}%
                 </span>
               </div>
@@ -208,9 +199,9 @@ export default function Settings({ uiScale, onScaleChange }) {
 
           {cat === 'audio' && (
             <div className="flex flex-col gap-5">
-              <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs">
-                <span className="text-neutral-500">PipeWire ahora</span>
-                <span className="font-mono text-neutral-300">
+              <div className="flex items-center justify-between rounded-md border border-line bg-white/[0.03] px-3 py-2 text-xs">
+                <span className="text-muted">PipeWire ahora</span>
+                <span className="font-mono text-ink">
                   {pw?.quantum > 0 && pw?.rate > 0
                     ? `${pw.quantum} muestras · ${pw.rate} Hz · ${((pw.quantum / pw.rate) * 1000).toFixed(1)} ms`
                     : '—'}
@@ -249,13 +240,13 @@ export default function Settings({ uiScale, onScaleChange }) {
               />
               <label className="flex items-center justify-between gap-3 text-xs">
                 <span className="flex flex-col gap-1">
-                  <span className="font-semibold text-neutral-300">Perfil de arranque</span>
-                  <span className="text-[11px] text-neutral-500">Se aplica al abrir Audibian</span>
+                  <span className="font-medium text-ink">Perfil de arranque</span>
+                  <span className="text-xs text-muted">Se aplica al abrir Audibian</span>
                 </span>
                 <select
                   value={profile}
                   onChange={e => saveField({ default_profile: e.target.value || null })}
-                  className="bg-[#101013] border border-white/[0.08] rounded-md px-2 py-1.5 text-xs text-neutral-300 outline-none focus-visible:border-[#45d99a]"
+                  className="field"
                 >
                   <option value="">— Ninguno —</option>
                   {profile && !profiles.includes(profile) && <option value={profile}>{profile}</option>}
@@ -273,8 +264,8 @@ export default function Settings({ uiScale, onScaleChange }) {
                   <dl className="flex flex-col gap-1.5 text-xs">
                     {g.items.map(([k, d]) => (
                       <div key={k + d} className="flex items-center justify-between gap-3">
-                        <dt><kbd className="font-mono text-[11px] text-neutral-200 bg-white/[0.07] border border-white/[0.08] rounded px-1.5 py-0.5">{k}</kbd></dt>
-                        <dd className="text-neutral-400 text-right">{d}</dd>
+                        <dt><kbd className="font-mono text-xs text-ink bg-white/[0.07] border border-line rounded px-1.5 py-0.5">{k}</kbd></dt>
+                        <dd className="text-muted text-right">{d}</dd>
                       </div>
                     ))}
                   </dl>
@@ -285,12 +276,12 @@ export default function Settings({ uiScale, onScaleChange }) {
 
           {cat === 'about' && (
             <dl className="flex flex-col gap-3 text-xs">
-              <div className="flex justify-between"><dt className="text-neutral-500">Versión</dt><dd className="font-mono text-neutral-300">{version}</dd></div>
-              <div className="flex justify-between"><dt className="text-neutral-500">Licencia</dt><dd className="font-mono text-neutral-300">GPL-3.0</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Versión</dt><dd className="font-mono text-ink">{version}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Licencia</dt><dd className="font-mono text-ink">GPL-3.0</dd></div>
               <div className="flex justify-between gap-3">
-                <dt className="text-neutral-500">Repositorio</dt>
+                <dt className="text-muted">Repositorio</dt>
                 <dd>
-                  <a href="https://github.com/Markox36/audibian" target="_blank" rel="noreferrer" className="font-mono text-[#45d99a] hover:underline">
+                  <a href="https://github.com/Markox36/audibian" target="_blank" rel="noreferrer" className="font-mono text-accent hover:underline">
                     https://github.com/Markox36/audibian
                   </a>
                 </dd>
@@ -298,6 +289,7 @@ export default function Settings({ uiScale, onScaleChange }) {
             </dl>
           )}
         </div>
+      </div>
       </div>
     </div>
   )

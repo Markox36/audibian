@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Plus } from 'lucide-react'
-import { FAINT, GREEN, GREEN_DIM, RAIL_TEXT } from './theme'
+import { LINE, ACCENT, MUTED } from './theme'
 import { PanKnob } from './PanKnob'
 
 // Knob diameter that fits `n` sends in the cell: tries 1..n lines and keeps
@@ -38,11 +38,11 @@ function useKnobSize(n) {
 function SendsCell({ stripId, returnChannels, sends, onToggleSend, onSendLevel, onError }) {
   const [ref, size] = useKnobSize(returnChannels.length)
   return (
-    <div ref={ref} className="flex flex-wrap content-center items-center justify-center gap-x-1 gap-y-1 px-1 py-1 h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm overflow-y-auto">
+    <div ref={ref} className="flex flex-wrap content-center items-center justify-center gap-x-1 gap-y-1 px-1 py-1 h-full w-full cell overflow-y-auto">
       {returnChannels.length === 0 ? (
         <button
-          className="w-6 h-6 rounded-sm flex items-center justify-center"
-          style={{ color: RAIL_TEXT, border: `1px dashed ${FAINT}` }}
+          className="w-6 h-6 rounded-md flex items-center justify-center"
+          style={{ color: MUTED, border: `1px dashed ${LINE}` }}
           title="No returns"
           disabled
         >
@@ -58,12 +58,12 @@ function SendsCell({ stripId, returnChannels, sends, onToggleSend, onSendLevel, 
                 onClick={() => onToggleSend(stripId, ret.id, !active)}
                 title={`${active ? 'Quitar' : 'Activar'} envío a ${ret.name}`}
                 aria-pressed={active}
-                className="text-[8px] font-bold tracking-wider uppercase leading-3 px-1 rounded-sm transition-all"
+                className="text-[10px] font-medium leading-3 px-1 rounded-md transition-all"
                 style={{
                   minWidth: Math.min(22, size),
-                  backgroundColor: active ? `${GREEN}22` : 'transparent',
-                  color: active ? GREEN : RAIL_TEXT,
-                  border: `1px solid ${active ? GREEN_DIM : FAINT}`,
+                  backgroundColor: active ? `${ACCENT}22` : 'transparent',
+                  color: active ? ACCENT : MUTED,
+                  border: `1px solid ${active ? ACCENT : LINE}`,
                 }}
               >
                 {String.fromCharCode(65 + idx)}

@@ -8,9 +8,7 @@ import Mixer from './components/mixer/Mixer'
 import Profiles from './components/Profiles'
 import Settings from './components/Settings'
 import Soundboard from './components/Soundboard'
-import StatusBar from './components/StatusBar'
-
-const TAB_IDS = ['matrix', 'mixer', 'soundboard', 'profiles', 'settings']
+import Sidebar, { TAB_IDS } from './components/Sidebar'
 
 export default function App() {
   // `?tab=mixer` opens straight onto a tab. Harmless in the packaged app,
@@ -128,64 +126,34 @@ export default function App() {
 
   const handleDestroyLink = (linkId) => invoke('destroy_link', { linkId })
 
-  const tabs = [
-    { id: 'matrix', label: 'Matrix' },
-    { id: 'mixer', label: 'Mixer' },
-    { id: 'soundboard', label: 'Soundboard' },
-    { id: 'profiles', label: 'Profiles' },
-    { id: 'settings', label: '⚙' },
-  ]
-
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden font-sans bg-[#101013] text-[#eceade] select-none">
+    <div className="flex h-full w-full flex-col gap-2 overflow-hidden bg-win p-2 font-sans text-ink select-none">
       {!pwConnected && (
-        <div className="flex items-center justify-center gap-2 py-1.5 px-4 shrink-0 text-xs font-semibold uppercase tracking-wider bg-[#ff6b6e]/[0.12] border-b border-[#ff6b6e]/30 text-[#ff6b6e]">
-          <AlertCircle className="w-4 h-4 animate-pulse text-[#ff6b6e]" />
-          <span>Pipewire Disconnected — Audio Graph Unavailable</span>
+        <div role="alert" className="flex shrink-0 items-center justify-center gap-2 rounded-md border border-danger/40 bg-danger/10 px-4 py-1.5 text-xs text-danger">
+          <AlertCircle className="w-4 h-4" />
+          PipeWire desconectado: el grafo de audio no está disponible
         </div>
       )}
 
-      <header className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-1.5 shrink-0 min-h-11 border-b border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02]">
-        <div className="flex items-center gap-2 xl:gap-5 min-w-0 flex-1 flex-nowrap">
-          <span className="text-sm font-bold tracking-[0.12em] uppercase text-[#45d99a] shrink-0">
-            Audibian
-          </span>
+      <div className="flex min-h-0 flex-1 gap-2">
+        <Sidebar activeTab={activeTab} onSelect={setActiveTab} graph={graph} pwConnected={pwConnected} />
 
-          <nav className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/[0.09] border border-white/[0.08] overflow-x-auto min-w-0">
-            {tabs.map(t => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`px-2 xl:px-3.5 py-1 rounded-md text-[10px] xl:text-xs font-semibold tracking-wider uppercase transition-all duration-150 outline-none shrink-0 ${
-                  activeTab === t.id
-                    ? 'bg-[#45d99a] text-black shadow-[0_1px_3px_rgba(69,217,154,0.35)]'
-                    : 'bg-transparent text-[#9a988c] hover:text-neutral-200'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1 flex flex-col min-h-0 bg-[#101013]">
-        {activeTab === 'matrix' && (
-          <Matrix
-            graph={graph}
-            onCreateLink={handleCreateLink}
-            onDestroyLink={handleDestroyLink}
-          />
-        )}
-        {activeTab === 'mixer' && <Mixer graph={graph} />}
-        {activeTab === 'soundboard' && <Soundboard />}
-        {activeTab === 'profiles' && <Profiles />}
-        {activeTab === 'settings' && (
-          <Settings uiScale={uiScale} onScaleChange={applyScale} />
-        )}
-      </main>
-
-      <StatusBar graph={graph} pwConnected={pwConnected} />
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-pane">
+          {activeTab === 'matrix' && (
+            <Matrix
+              graph={graph}
+              onCreateLink={handleCreateLink}
+              onDestroyLink={handleDestroyLink}
+            />
+          )}
+          {activeTab === 'mixer' && <Mixer graph={graph} />}
+          {activeTab === 'soundboard' && <Soundboard />}
+          {activeTab === 'profiles' && <Profiles />}
+          {activeTab === 'settings' && (
+            <Settings uiScale={uiScale} onScaleChange={applyScale} />
+          )}
+        </main>
+      </div>
     </div>
   )
 }

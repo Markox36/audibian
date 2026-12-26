@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Settings, X, GripVertical, ChevronsRightLeft } from 'lucide-react'
-import { CREAM, FAINT, GREEN, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
+import { INK, LIVE, autoColor, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
@@ -29,7 +29,7 @@ const ReturnStrip = React.memo(function ReturnStrip({
     [ret.sink_name]
   )
 
-  const dragClasses = isDragging ? 'opacity-30' : isDragOverTarget ? 'ring-1 ring-white/40' : ''
+  const dragClasses = isDragging ? 'opacity-30' : isDragOverTarget ? '!border-accent' : ''
   const faderTxt = faderToDb(faderVal)
 
   return (
@@ -42,13 +42,13 @@ const ReturnStrip = React.memo(function ReturnStrip({
       onDrop={e => onDrop(e, ret.id, false)}
     >
       {/* Row 1 — name */}
-      <div className="flex items-center gap-1 px-1 h-full w-full bg-white/[0.09] border border-white/[0.11] rounded-sm">
+      <div className="flex items-center gap-1 px-1 h-full w-full rounded-md">
         <div
           draggable
           onDragStart={e => onDragStart(e, ret.id, false)}
           onDragEnd={onDragEnd}
-          className="cursor-grab shrink-0 hover:text-white transition-colors"
-          style={{ color: RAIL_TEXT }}
+          className="cursor-grab shrink-0"
+          style={{ color: accent }}
         >
           <GripVertical className="w-3 h-3" />
         </div>
@@ -57,20 +57,18 @@ const ReturnStrip = React.memo(function ReturnStrip({
           key={ret.name}
           onBlur={e => invoke('update_return_channel_name', { id: ret.id, name: e.target.value }).catch(onError)}
           onMouseDown={e => e.stopPropagation()}
-          className="bg-transparent text-[10px] font-semibold text-center flex-1 min-w-0 focus:outline-none focus:bg-white/[0.05] rounded-sm py-0.5 truncate"
-          style={{ color: CREAM }}
+          className="bg-transparent text-xs font-medium px-1 flex-1 min-w-0 focus:outline-none focus:bg-raised rounded-md py-0.5 truncate"
+          style={{ color: INK }}
         />
         <button
           onClick={() => onOpenModal({ id: ret.id, isInput: false, name: ret.name, color: accent })}
-          className="shrink-0 hover:text-white transition-colors"
-          style={{ color: RAIL_TEXT }}
+          className="hidden shrink-0 text-muted hover:text-ink group-hover:block group-focus-within:block"
         >
           <Settings className="w-3 h-3" />
         </button>
         <button
           onClick={onCollapse}
-          className="shrink-0 hover:text-white transition-colors"
-          style={{ color: RAIL_TEXT }}
+          className="hidden shrink-0 text-muted hover:text-ink group-hover:block group-focus-within:block"
           title="Collapse"
           aria-label={`Collapse ${ret.name}`}
         >
@@ -80,11 +78,11 @@ const ReturnStrip = React.memo(function ReturnStrip({
 
       {/* Row 2 — Output (BUS label) */}
       <div className="h-full w-full">
-        <CellLabel>BUS</CellLabel>
+        <CellLabel>Bus</CellLabel>
       </div>
 
       {/* Row 3 — Pan */}
-      <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
+      <div className="w-full h-full flex items-center justify-center cell py-1">
         <PanKnob
           value={ret.pan ?? 0}
           label={`Pan ${ret.name}`}
@@ -99,16 +97,16 @@ const ReturnStrip = React.memo(function ReturnStrip({
             setFader(faderKey, 100)
             invoke('set_strip_volume', { id: ret.id, isInput: false, volume: 1.0 }).catch(onError)
           }}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm cursor-pointer tabular-nums bg-white/[0.05] border border-white/[0.11] hover:bg-white/[0.10] transition-colors"
-          style={{ color: CREAM }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell cursor-pointer tabular-nums hover:bg-white/[0.08] transition-colors"
+          style={{ color: INK }}
           title="Volume — double-click to reset"
         >
           {faderTxt}
         </button>
         <div
           ref={readoutRef}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm tabular-nums border border-white/[0.11]"
-          style={{ backgroundColor: 'rgba(0,0,0,0.25)', color: GREEN }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell tabular-nums"
+          style={{ color: LIVE }}
           title="Peak (L+R max)"
         >
           -inf
@@ -129,7 +127,7 @@ const ReturnStrip = React.memo(function ReturnStrip({
 
       {/* Row 6 — Sends placeholder (letter) */}
       <div
-        className="flex items-center justify-center h-full w-full text-[10px] font-black tracking-widest bg-white/[0.05] border border-white/[0.11] rounded-sm"
+        className="flex items-center justify-center h-full w-full text-[11px] font-medium cell"
         style={{ color: accent }}
       >
         {letter}
@@ -144,30 +142,19 @@ const ReturnStrip = React.memo(function ReturnStrip({
             invoke('set_strip_mute', { id: ret.id, isInput: false, muted: next })
               .catch(e => { setMuted(!next); onError(e) })
           }}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: muted ? RED : 'transparent',
-            color: muted ? 'white' : CREAM,
-            border: `1px solid ${muted ? RED : FAINT}`,
-          }}
+          className={`key ${muted ? 'key-mute' : ''}`}
         >
           M
         </button>
         <button
           onClick={() => onSoloToggle(ret.id, false)}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: soloActive ? '#f5b94a' : 'transparent',
-            color: soloActive ? 'black' : CREAM,
-            border: `1px solid ${soloActive ? '#f5b94a' : FAINT}`,
-          }}
+          className={`key ${soloActive ? 'key-solo' : ''}`}
         >
           S
         </button>
         <button
           onClick={() => onRemoveReturn(ret.id)}
-          className="w-5 h-6 rounded-sm hover:text-rose-400 flex items-center justify-center transition-colors"
-          style={{ color: RAIL_TEXT, border: `1px solid ${FAINT}` }}
+          className="key hover:!text-danger"
         >
           <X className="w-3 h-3 mx-auto" />
         </button>

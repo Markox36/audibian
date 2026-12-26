@@ -1,14 +1,13 @@
 import React from 'react'
-import { CREAM, STRIP_BG } from './theme'
 
 
-function StripFrame({ accent, children, dragClasses, style, onDragOver, onDragLeave, onDrop, editing }) {
+function StripFrame({ children, dragClasses, onDragOver, onDragLeave, onDrop, editing }) {
   return (
     <div
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className={`grid h-full transition-all duration-200 ${dragClasses}`}
+      className={`group grid h-full w-full min-w-0 overflow-hidden rounded-lg border bg-panel p-1.5 text-ink transition-colors duration-200 ${editing ? 'border-line-strong' : 'border-line'} ${dragClasses}`}
       style={{
         gridRow: 'span 7',
         gridTemplateRows: 'subgrid',
@@ -18,17 +17,6 @@ function StripFrame({ accent, children, dragClasses, style, onDragOver, onDragLe
         // then clipped the right-hand side — the solo button vanished and the
         // controls looked shifted. minmax(0, …) lets the column shrink.
         gridTemplateColumns: 'minmax(0, 1fr)',
-        width: '100%',
-        minWidth: 0,
-        overflow: 'hidden',
-        padding: '4px 4px 6px 4px',
-        backgroundColor: STRIP_BG,
-        borderRadius: 4,
-        border: '1px solid rgba(255, 255, 255, 0.12)',
-        borderTop: `2px solid ${editing ? accent : 'transparent'}`,
-        color: CREAM,
-        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.45)',
-        ...style,
       }}
     >
       {children}
@@ -36,19 +24,12 @@ function StripFrame({ accent, children, dragClasses, style, onDragOver, onDragLe
   )
 }
 
-function CellLabel({ children, color = CREAM, ...rest }) {
+function CellLabel({ children }) {
   return (
-    <div
-      className="text-[9px] font-bold tracking-wider uppercase text-center truncate px-1 leading-none flex items-center justify-center w-full h-full bg-white/[0.05] border border-white/[0.11] rounded-sm"
-      style={{ color }}
-      {...rest}
-    >
+    <div className="cell flex h-full w-full items-center justify-center truncate px-1 text-[11px] leading-none text-muted">
       {children}
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-// Input strip
 
 export { StripFrame, CellLabel }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Settings, X, GripVertical, ChevronsRightLeft } from 'lucide-react'
-import { CREAM, FAINT, GREEN, GREEN_DIM, RAIL_TEXT, RED, autoColor, faderToDb } from './theme'
+import { ACCENT, INK, LINE, LIVE, MUTED, autoColor, faderToDb } from './theme'
 import { MeterFader } from './MeterFader'
 import { subscribeReadout } from './meterStore'
 import { PanKnob } from './PanKnob'
@@ -37,7 +37,7 @@ const InputStrip = React.memo(function InputStrip({
   const dragClasses = isDragging
     ? 'opacity-30'
     : isDragOverTarget
-    ? 'ring-1 ring-white/40'
+    ? '!border-accent'
     : ''
 
   const faderTxt = faderToDb(faderVal)
@@ -47,7 +47,7 @@ const InputStrip = React.memo(function InputStrip({
     return (n?.nick || n?.description || n?.app_name || ch.source_name).slice(0, 10)
   })()
 
-  const toolBtn = 'flex-1 min-w-0 h-full text-[8px] font-bold leading-none tracking-wider rounded-sm transition-colors'
+  const toolBtn = 'flex-1 min-w-0 h-full text-[10px] font-medium leading-none rounded-md transition-colors'
   const fxOn = isFxActive(ch.fx)
   // Mono + FX sit on their own line under the name.
   const tools = (
@@ -58,13 +58,13 @@ const InputStrip = React.memo(function InputStrip({
         aria-pressed={!!ch.mono}
         className={toolBtn}
         style={{
-          backgroundColor: ch.mono ? `${GREEN}22` : 'transparent',
-          color: ch.mono ? GREEN : RAIL_TEXT,
-          border: `1px solid ${ch.mono ? GREEN_DIM : FAINT}`,
+          backgroundColor: ch.mono ? `${ACCENT}22` : 'transparent',
+          color: ch.mono ? ACCENT : MUTED,
+          border: `1px solid ${ch.mono ? ACCENT : LINE}`,
         }}
         title={ch.mono ? 'Disable mono input' : 'Enable mono input'}
       >
-        MONO
+        Mono
       </button>
       <button
         onClick={() => onSelectFx(ch.id)}
@@ -72,9 +72,9 @@ const InputStrip = React.memo(function InputStrip({
         aria-pressed={fxSelected}
         className={toolBtn}
         style={{
-          backgroundColor: fxSelected ? GREEN : 'transparent',
-          color: fxSelected ? 'black' : fxOn ? GREEN : RAIL_TEXT,
-          border: `1px solid ${fxSelected || fxOn ? GREEN : FAINT}`,
+          backgroundColor: fxSelected ? ACCENT : 'transparent',
+          color: fxSelected ? 'white' : fxOn ? ACCENT : MUTED,
+          border: `1px solid ${fxSelected || fxOn ? ACCENT : LINE}`,
         }}
         title="Efectos (denoise, gate, EQ, VST3)"
       >
@@ -93,14 +93,14 @@ const InputStrip = React.memo(function InputStrip({
       onDrop={e => onDrop(e, ch.id, true)}
     >
       {/* Row 1 — Channel header: name, config, collapse */}
-      <div className="flex flex-col justify-center gap-1 px-1 py-1 h-full w-full bg-white/[0.09] border border-white/[0.11] rounded-sm">
+      <div className="flex flex-col justify-center gap-1 px-1 py-1 h-full w-full rounded-md">
         <div className="flex items-center gap-1 w-full min-w-0 flex-1">
           <div
             draggable
             onDragStart={e => onDragStart(e, ch.id, true)}
             onDragEnd={onDragEnd}
-            className="cursor-grab shrink-0 hover:text-white transition-colors"
-            style={{ color: RAIL_TEXT }}
+            className="cursor-grab shrink-0"
+            style={{ color: accent }}
             title="Drag"
           >
             <GripVertical className="w-3 h-3" />
@@ -110,21 +110,19 @@ const InputStrip = React.memo(function InputStrip({
             key={ch.name}
             onBlur={e => invoke('update_input_channel_name', { id: ch.id, name: e.target.value }).catch(onError)}
             onMouseDown={e => e.stopPropagation()}
-            className="bg-transparent text-[10px] font-semibold text-center flex-1 min-w-0 focus:outline-none focus:bg-white/[0.05] rounded-sm py-0.5 truncate"
-            style={{ color: CREAM }}
+            className="bg-transparent text-xs font-medium px-1 flex-1 min-w-0 focus:outline-none focus:bg-raised rounded-md py-0.5 truncate"
+            style={{ color: INK }}
           />
           <button
             onClick={() => onOpenModal({ id: ch.id, isInput: true, name: ch.name, color: accent })}
-            className="shrink-0 hover:text-white transition-colors"
-            style={{ color: RAIL_TEXT }}
+            className="hidden shrink-0 text-muted hover:text-ink group-hover:block group-focus-within:block"
             title="Config"
           >
             <Settings className="w-3 h-3" />
           </button>
           <button
             onClick={onCollapse}
-            className="shrink-0 hover:text-white transition-colors"
-            style={{ color: RAIL_TEXT }}
+            className="hidden shrink-0 text-muted hover:text-ink group-hover:block group-focus-within:block"
             title="Collapse"
             aria-label={`Collapse ${ch.name}`}
           >
@@ -135,26 +133,26 @@ const InputStrip = React.memo(function InputStrip({
       </div>
 
       {/* Row 2 — Source select */}
-      <div className="h-full w-full bg-white/[0.05] border border-white/[0.11] rounded-sm overflow-hidden flex items-center">
+      <div className="h-full w-full cell overflow-hidden flex items-center">
         <select
           value={ch.source_name || ''}
           onChange={e => invoke('set_input_source', { id: ch.id, sourceName: e.target.value || null }).catch(onError)}
-          className="w-full h-full bg-transparent text-[9px] font-medium text-center focus:outline-none cursor-pointer border-none appearance-none px-1"
+          className="w-full h-full bg-transparent text-[10px] font-medium text-center focus:outline-none cursor-pointer border-none appearance-none px-1"
           style={{
-            color: CREAM,
+            color: INK,
             textAlignLast: 'center',
           }}
           title={sourceLabel}
         >
-          <option value="" className="bg-[#121212]">—</option>
+          <option value="">—</option>
           {captureNodes.map(n => (
-            <option key={n.id} value={n.name} className="bg-[#121212]">{n.nick || n.description || n.app_name || n.name}</option>
+            <option key={n.id} value={n.name}>{n.nick || n.description || n.app_name || n.name}</option>
           ))}
         </select>
       </div>
 
       {/* Row 3 — Pan */}
-      <div className="w-full h-full flex items-center justify-center bg-white/[0.05] border border-white/[0.11] rounded-sm py-1">
+      <div className="w-full h-full flex items-center justify-center cell py-1">
         <PanKnob
           value={ch.pan ?? 0}
           label={`Pan ${ch.name}`}
@@ -169,16 +167,16 @@ const InputStrip = React.memo(function InputStrip({
             setFader(faderKey, 100)
             invoke('set_strip_volume', { id: ch.id, isInput: true, volume: 1.0 }).catch(onError)
           }}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm cursor-pointer tabular-nums bg-white/[0.05] border border-white/[0.11] hover:bg-white/[0.10] transition-colors"
-          style={{ color: CREAM }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell cursor-pointer tabular-nums hover:bg-white/[0.08] transition-colors"
+          style={{ color: INK }}
           title="Volume — double-click to reset"
         >
           {faderTxt}
         </button>
         <div
           ref={readoutRef}
-          className="text-[8.5px] font-mono text-center flex items-center justify-center rounded-sm tabular-nums border border-white/[0.11]"
-          style={{ backgroundColor: 'rgba(0,0,0,0.25)', color: GREEN }}
+          className="text-[10px] font-mono text-center flex items-center justify-center cell tabular-nums"
+          style={{ color: LIVE }}
           title="Peak (L+R max)"
         >
           -inf
@@ -216,32 +214,21 @@ const InputStrip = React.memo(function InputStrip({
             invoke('set_strip_mute', { id: ch.id, isInput: true, muted: next })
               .catch(e => { setMuted(!next); onError(e) })
           }}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: muted ? RED : 'transparent',
-            color: muted ? 'white' : CREAM,
-            border: `1px solid ${muted ? RED : FAINT}`,
-          }}
+          className={`key ${muted ? 'key-mute' : ''}`}
           title={muted ? 'Unmute' : 'Mute'}
         >
           M
         </button>
         <button
           onClick={() => onSoloToggle(ch.id, true)}
-          className="w-6 h-6 rounded-sm text-[10px] font-bold transition-all flex items-center justify-center"
-          style={{
-            backgroundColor: soloActive ? '#f5b94a' : 'transparent',
-            color: soloActive ? 'black' : CREAM,
-            border: `1px solid ${soloActive ? '#f5b94a' : FAINT}`,
-          }}
+          className={`key ${soloActive ? 'key-solo' : ''}`}
           title="Solo"
         >
           S
         </button>
         <button
           onClick={() => onRemoveInput(ch.id)}
-          className="w-5 h-6 rounded-sm hover:text-rose-400 flex items-center justify-center transition-colors"
-          style={{ color: RAIL_TEXT, border: `1px solid ${FAINT}` }}
+          className="key hover:!text-danger"
           title="Remove channel"
         >
           <X className="w-3 h-3 mx-auto" />

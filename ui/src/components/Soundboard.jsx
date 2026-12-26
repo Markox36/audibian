@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Plus, Square, Music, Scissors, MoreHorizontal } from 'lucide-react'
+import { ErrorNote, Modal, PaneHeader } from './Pane'
 
 // ---------------------------------------------------------------------------
 // Soundboard tab. Sounds play into the `audibian_soundboard` virtual input
@@ -211,60 +212,37 @@ export default function Soundboard() {
     const top = Math.max(box.scrollTop + 4, Math.min(card.offsetTop + 32, box.scrollTop + box.clientHeight - H - 4))
     setMenu({ id, left, top, mode: 'main' })
   }
-  const menuItem = 'w-full text-left px-3 py-1.5 text-[11px] text-neutral-200 hover:bg-white/[0.08] focus:bg-white/[0.08] focus:outline-none'
+  const menuItem = 'w-full text-left px-3 py-1.5 text-xs text-ink hover:bg-white/[0.08] focus:bg-white/[0.08] focus:outline-none'
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#101013] text-neutral-300 font-sans overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-pane text-ink font-sans overflow-hidden">
       <style>{'@keyframes sb-fill{from{width:0}to{width:100%}}'}</style>
 
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-white/[0.04] border-b border-white/[0.08] gap-3 h-[42px] shrink-0 text-xs text-neutral-300 select-none">
-        <div className="flex items-center gap-3">
-          <Music className="w-3.5 h-3.5 text-[#45d99a]" />
-          <span className="text-[10px] font-black tracking-[0.22em] text-neutral-100 uppercase">
-            Soundboard
-          </span>
-          <span className="text-[9px] font-mono text-neutral-500">
-            {sounds.length} sonido{sounds.length === 1 ? '' : 's'} · salida por el strip <span className="text-neutral-300">Soundboard</span> del Mixer
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleAdd}
-            disabled={adding}
-            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#45d99a]/15 hover:border-[#45d99a]/60 hover:text-white text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-          >
-            <Plus className="w-3 h-3 text-[#45d99a]" />
-            {adding ? 'Eligiendo…' : 'Añadir sonidos'}
-          </button>
-          <button
-            onClick={handleStopAll}
-            disabled={sounds.length === 0}
-            className="bg-white/[0.05] border border-white/[0.08] hover:bg-[#ff6b6e]/15 hover:border-[#ff6b6e]/60 hover:text-[#ff6b6e] text-neutral-200 text-[9px] font-bold uppercase tracking-wider py-1 px-2.5 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Square className="w-3 h-3" />
-            Parar todo
-            <kbd className="font-mono text-[8px] text-neutral-500 border border-white/[0.12] rounded px-1">Esc</kbd>
-          </button>
-        </div>
-      </div>
-      {playError && (
-        <div
-          role="alert"
-          className="mx-4 mt-2 rounded-sm border border-[#ff6b6e]/40 bg-[#ff6b6e]/10 px-3 py-2 text-[10px] text-[#ff9b9d]"
-        >
-          {playError}
-        </div>
-      )}
+      <PaneHeader
+        Icon={Music}
+        title="Soundboard"
+        detail={`${sounds.length} sonido${sounds.length === 1 ? '' : 's'} · salida por el strip Soundboard del Mixer`}
+      >
+        <button onClick={handleAdd} disabled={adding} className="btn">
+          <Plus className="h-3.5 w-3.5" />
+          {adding ? 'Eligiendo…' : 'Añadir sonidos'}
+        </button>
+        <button onClick={handleStopAll} disabled={sounds.length === 0} className="btn hover:text-danger">
+          <Square className="h-3 w-3" />
+          Parar todo
+          <kbd className="rounded border border-line px-1 font-mono text-[10px]">Esc</kbd>
+        </button>
+      </PaneHeader>
+      {playError && <ErrorNote>{playError}</ErrorNote>}
 
       {/* Grid */}
-      <div ref={gridRef} className="relative flex-1 overflow-y-auto p-4">
+      <div ref={gridRef} className="relative flex-1 overflow-y-auto px-3 pb-3">
         {sounds.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-neutral-500">
+          <div className="flex flex-col items-center justify-center h-full text-muted">
             <Music className="w-10 h-10 opacity-30 mb-3" />
-            <div className="text-[11px] uppercase tracking-widest font-bold mb-1">Aún no hay sonidos</div>
-            <div className="text-[9px] font-mono opacity-70">Usa «Añadir sonidos» para subir uno o varios a la vez</div>
+            <div className="text-xs font-medium mb-1">Aún no hay sonidos</div>
+            <div className="text-[10px] font-mono opacity-70">Usa «Añadir sonidos» para subir uno o varios a la vez</div>
           </div>
         ) : (
           <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
@@ -278,8 +256,8 @@ export default function Soundboard() {
                   key={s.id}
                   data-pad=""
                   onContextMenu={e => { e.preventDefault(); openMenu(s.id, e.currentTarget) }}
-                  style={{ backgroundColor: `${color}26`, borderColor: `${color}99` }}
-                  className="relative overflow-hidden rounded-xl border min-h-[110px] group"
+                  style={{ background: `linear-gradient(${color}38, ${color}14)`, borderColor: `${color}4d` }}
+                  className="relative overflow-hidden rounded-lg border min-h-[110px] group"
                 >
                   <button
                     onClick={() => handlePlay(s.id)}
@@ -299,10 +277,10 @@ export default function Soundboard() {
                             if (e.key === 'Enter') commitRename()
                             if (e.key === 'Escape') setRenaming(null)
                           }}
-                          className="pointer-events-auto flex-1 min-w-0 bg-black/40 border border-white/[0.08] text-[12px] text-neutral-100 font-semibold px-1.5 py-0.5 rounded-sm focus:outline-none focus:border-[#45d99a]"
+                          className="pointer-events-auto flex-1 min-w-0 bg-black/40 border border-line text-[12px] text-ink font-medium px-1.5 py-0.5 rounded-md focus:outline-none focus:border-accent"
                         />
                       ) : (
-                        <div className="text-[12px] font-semibold text-neutral-100 break-words line-clamp-2 flex-1 min-w-0" title={`${s.name} — ${s.path}`}>
+                        <div className="text-[12px] font-medium text-ink break-words line-clamp-2 flex-1 min-w-0" title={`${s.name} — ${s.path}`}>
                           {s.name}
                         </div>
                       )}
@@ -310,19 +288,19 @@ export default function Soundboard() {
                         onClick={e => openMenu(s.id, e.currentTarget.closest('[data-pad]'))}
                         aria-label={`Opciones de ${s.name}`}
                         aria-haspopup="menu"
-                        className="pointer-events-auto shrink-0 p-0.5 rounded text-neutral-300 hover:text-white hover:bg-black/30 focus-visible:ring-2 focus-visible:ring-white/60"
+                        className="pointer-events-auto shrink-0 p-0.5 rounded text-ink hover:text-white hover:bg-black/30 focus-visible:ring-2 focus-visible:ring-white/60"
                       >
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                     </div>
-                    <div className="flex items-end justify-between text-[9px] font-mono text-neutral-300/80">
+                    <div className="flex items-end justify-between text-[10px] font-mono text-ink/80">
                       <span>
                         {!ready
-                          ? <span className="italic text-neutral-400">importando…</span>
+                          ? <span className="italic text-muted">importando…</span>
                           : <>{hasTrim && <Scissors className="inline w-3 h-3 mr-1 -mt-0.5" />}{fmtTime(playLen(s))}</>}
                       </span>
                       {s.key && (
-                        <kbd className="font-mono text-[10px] font-bold text-neutral-100 bg-black/40 border border-white/20 rounded px-1.5 py-0.5">
+                        <kbd className="font-mono text-[11px] font-medium text-ink bg-black/40 border border-white/20 rounded px-1.5 py-0.5">
                           {s.key}
                         </kbd>
                       )}
@@ -351,7 +329,7 @@ export default function Soundboard() {
           <div
             role="menu"
             style={{ left: menu.left, top: menu.top }}
-            className="absolute z-50 w-52 rounded-lg border border-white/[0.1] bg-[#1a1a1f] shadow-2xl py-1"
+            className="absolute z-50 w-52 rounded-lg border border-line bg-panel shadow-2xl py-1"
           >
             {menu.mode === 'main' ? (
               <>
@@ -361,11 +339,11 @@ export default function Soundboard() {
                 <button role="menuitem" className={menuItem} onClick={() => { setCapturing(menuSound.id); setMenu(null) }}>
                   Asignar tecla{menuSound.key ? ` (${menuSound.key})` : ''}
                 </button>
-                <button role="menuitem" className={`${menuItem} text-[#ff6b6e]`} onClick={() => { askRemove(menuSound); setMenu(null) }}>Quitar</button>
+                <button role="menuitem" className={`${menuItem} text-danger`} onClick={() => { askRemove(menuSound); setMenu(null) }}>Quitar</button>
               </>
             ) : (
               <div className="px-3 py-2 flex flex-col gap-2">
-                <div className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">Color</div>
+                <div className="text-[10px] font-medium text-muted">Color</div>
                 <div className="flex flex-wrap gap-1.5">
                   {PALETTE.map(c => (
                     <button
@@ -377,7 +355,7 @@ export default function Soundboard() {
                     />
                   ))}
                 </div>
-                <label className="flex items-center gap-2 text-[10px] text-neutral-300">
+                <label className="flex items-center gap-2 text-[11px] text-ink">
                   Personalizado
                   <input
                     type="color"
@@ -386,19 +364,19 @@ export default function Soundboard() {
                     className="w-8 h-6 bg-transparent border-0 p-0"
                   />
                 </label>
-                <button className="text-left text-[10px] text-neutral-400 hover:text-neutral-100" onClick={() => setMenu({ ...menu, mode: 'main' })}>← Volver</button>
+                <button className="text-left text-[11px] text-muted hover:text-white" onClick={() => setMenu({ ...menu, mode: 'main' })}>← Volver</button>
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="shrink-0 px-4 py-1.5 border-t border-white/[0.08] text-[9px] font-mono text-neutral-500 select-none">
+      <div className="shrink-0 px-4 py-1.5 border-t border-line text-[10px] font-mono text-muted select-none">
         Las teclas solo funcionan con la pestaña Soundboard abierta (no son atajos globales). Clic derecho o ⋯ para editar un pad.
       </div>
 
       {capturing != null && (
-        <div role="status" className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 rounded-md border border-[#45d99a]/60 bg-[#101013] px-4 py-2 text-[11px] text-neutral-100 shadow-2xl">
+        <div role="status" className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 rounded-md border border-accent/60 bg-pane px-4 py-2 text-xs text-ink shadow-2xl">
           Pulsa una tecla para asignarla · Retroceso la borra · Esc cancela
         </div>
       )}
@@ -407,27 +385,22 @@ export default function Soundboard() {
 
       {/* Trim modal */}
       {trimming && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setTrimming(null)}
+        <Modal
+          Icon={Scissors}
+          title="Trim sound"
+          detail={`full ${fmtTime(trimming.duration_ms)}`}
+          onClose={() => setTrimming(null)}
+          footer={
+            <>
+              <button onClick={clearTrim} className="btn mr-auto hover:text-danger">Clear trim</button>
+              <button onClick={() => setTrimming(null)} className="btn">Cancel</button>
+              <button onClick={commitTrim} className="btn-primary">Save trim</button>
+            </>
+          }
         >
-          <div
-            className="bg-[#1f1f1f] border border-white/[0.08] rounded-lg shadow-2xl max-w-sm w-full flex flex-col gap-4 p-4"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-              <div className="flex items-center gap-2">
-                <Scissors className="w-4 h-4 text-[#45d99a]" />
-                <span className="text-[11px] font-extrabold uppercase tracking-widest text-neutral-100">Trim sound</span>
-              </div>
-              <span className="text-[9px] font-mono text-neutral-500">
-                full {fmtTime(trimming.duration_ms)}
-              </span>
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider">Start (s)</label>
+                <label className="text-[10px] font-medium text-muted">Start (s)</label>
                 <input
                   type="number"
                   min="0"
@@ -435,11 +408,11 @@ export default function Soundboard() {
                   value={trimming.start}
                   onChange={e => setTrimming({ ...trimming, start: e.target.value })}
                   placeholder="0"
-                  className="bg-black/40 border border-white/[0.08] text-xs text-neutral-100 rounded-md py-1.5 px-2 focus:outline-none focus:ring-1 focus:ring-[#45d99a] focus:border-[#45d99a] w-full font-mono"
+                  className="field w-full font-mono"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider">End (s)</label>
+                <label className="text-[10px] font-medium text-muted">End (s)</label>
                 <input
                   type="number"
                   min="0"
@@ -447,40 +420,16 @@ export default function Soundboard() {
                   value={trimming.end}
                   onChange={e => setTrimming({ ...trimming, end: e.target.value })}
                   placeholder={trimming.duration_ms != null ? (trimming.duration_ms / 1000).toFixed(2) : '∞'}
-                  className="bg-black/40 border border-white/[0.08] text-xs text-neutral-100 rounded-md py-1.5 px-2 focus:outline-none focus:ring-1 focus:ring-[#45d99a] focus:border-[#45d99a] w-full font-mono"
+                  className="field w-full font-mono"
                 />
               </div>
             </div>
 
-            <p className="text-[9px] text-neutral-500 font-mono leading-relaxed">
+            <p className="text-[10px] text-muted font-mono leading-relaxed">
               Leave a field empty to play from the natural start / to the natural end.
               Trim is applied on the fly via ffmpeg → paplay, the original file is kept.
             </p>
-
-            <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 mt-1">
-              <button
-                onClick={clearTrim}
-                className="bg-white/[0.04] border border-white/[0.08] hover:bg-[#ff6b6e]/15 hover:border-[#ff6b6e]/60 hover:text-[#ff6b6e] text-neutral-400 text-xs font-semibold py-1.5 px-3 rounded-md transition-colors"
-              >
-                Clear trim
-              </button>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setTrimming(null)}
-                  className="bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.1] text-neutral-300 text-xs font-semibold py-1.5 px-4 rounded-md transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={commitTrim}
-                  className="bg-[#45d99a] hover:bg-[#6fe0b3] text-black text-xs font-bold py-1.5 px-4 rounded-md transition-colors shadow-[0_1px_3px_rgba(69,217,154,0.35)]"
-                >
-                  Save trim
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

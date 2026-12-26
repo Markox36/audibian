@@ -19,7 +19,7 @@
 //     so a steady level or silence schedules no frames.
 
 import { listen } from '@tauri-apps/api/event'
-import { GREEN, RED } from './theme'
+import { LIVE, RED } from './theme'
 
 const DB_FLOOR = -60
 const DB_RANGE = 60 // DB_FLOOR..0
@@ -42,7 +42,7 @@ const FRAME_MS = 32
 const STEPS = 128
 
 const CLIP_DB = -0.5
-const IDLE_BG = 'rgba(0,0,0,0.25)'
+const IDLE_BG = '' // back to the cell class
 
 /** @type {Map<string, {l: number, r: number}>} latest level from the backend */
 const targets = new Map()
@@ -147,8 +147,8 @@ function tick(now) {
     cur.qr = qr
 
     for (const { elL, elR } of subs) {
-      if (changedL && elL) elL.style.transform = `scaleY(${ql})`
-      if (changedR && elR) elR.style.transform = `scaleY(${qr})`
+      if (changedL && elL) elL.style.transform = `scaleY(${1 - ql})`
+      if (changedR && elR) elR.style.transform = `scaleY(${1 - qr})`
     }
 
     const readouts = readoutSubs.get(name)
@@ -162,7 +162,7 @@ function tick(now) {
         for (const el of readouts) {
           el.textContent = txt
           el.style.backgroundColor = clipping ? RED : IDLE_BG
-          el.style.color = clipping ? 'white' : GREEN
+          el.style.color = clipping ? 'white' : LIVE
         }
       }
     }
@@ -173,6 +173,8 @@ function tick(now) {
 
 /**
  * Register the two bar elements for `nodeName`. Returns an unsubscribe.
+ * They are the unlit part of each meter, scaled down from the top as the level
+ * rises, so the colours under them stay at fixed levels.
  * Passing a falsy nodeName is a no-op so strips without a sink still mount.
  */
 export function subscribeBars(nodeName, elL, elR) {
@@ -189,8 +191,8 @@ export function subscribeBars(nodeName, elL, elR) {
   // does not sit at -inf until the next change clears the dead band.
   const cur = current.get(nodeName) ?? targets.get(nodeName)
   if (cur) {
-    if (elL) elL.style.transform = `scaleY(${quantise(dbToFrac(cur.l))})`
-    if (elR) elR.style.transform = `scaleY(${quantise(dbToFrac(cur.r))})`
+    if (elL) elL.style.transform = `scaleY(${1 - quantise(dbToFrac(cur.l))})`
+    if (elR) elR.style.transform = `scaleY(${1 - quantise(dbToFrac(cur.r))})`
   }
   kick()
   return () => {
