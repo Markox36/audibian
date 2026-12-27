@@ -72,7 +72,7 @@ impl PwThread {
     /// Create a link between two ports using `pw-link`.
     pub fn create_link(&self, output_port_id: u32, input_port_id: u32) {
         debug!("pw-link {output_port_id} {input_port_id}");
-        std::process::Command::new("pw-link")
+        crate::proc::pw_link()
             .args([output_port_id.to_string(), input_port_id.to_string()])
             .spawn_detached();
     }
@@ -80,7 +80,7 @@ impl PwThread {
     /// Destroy a link by its ID using `pw-link -d`.
     pub fn destroy_link(&self, link_id: u32) {
         debug!("pw-link -d {link_id}");
-        std::process::Command::new("pw-link")
+        crate::proc::pw_link()
             .args(["-d".to_string(), link_id.to_string()])
             .spawn_detached();
     }

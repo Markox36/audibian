@@ -6,7 +6,7 @@ use crate::audio::effects;
 use crate::audio::strip_fx::{FxParams, StripFx};
 use crate::audio::{AudioGraph, PwCommand, PwThread};
 use crate::mixer::{InputChannel, MidiChannel, MidiPlugin, ReturnChannel};
-use crate::proc::CommandExt;
+use crate::proc::{pw_link, CommandExt};
 use crate::profiles::model::AudioProfile;
 use crate::profiles::AppConfig;
 use crate::soundboard::{Sound, SoundboardConfig, SOUNDBOARD_SINK_NAME};
@@ -1081,7 +1081,7 @@ fn pw_link_list_has_edge(listing: &str, output_port: &str, input_port: &str) -> 
 }
 
 fn pw_link_exists(output_port: &str, input_port: &str) -> bool {
-    let Ok(out) = std::process::Command::new("pw-link")
+    let Ok(out) = pw_link()
         .args(["-l", output_port])
         .output()
     else {
@@ -1099,7 +1099,7 @@ fn ensure_pw_link(output_port: &str, input_port: &str) -> bool {
     if pw_link_exists(output_port, input_port) {
         return true;
     }
-    let created = std::process::Command::new("pw-link")
+    let created = pw_link()
         .args(["-w", output_port, input_port])
         .status()
         .is_ok_and(|status| status.success());
@@ -1811,12 +1811,12 @@ fn center_mono_source_loopback(module_id: u32, sink: &str) {
     // the mono-to-both-sides link until its default FR route stays gone.
     for _ in 0..100 {
         if pw_link_exists(&output_fr, &sink_fr) {
-            let _ = std::process::Command::new("pw-link")
+            let _ = pw_link()
                 .args(["-d", &output_fr, &sink_fr])
                 .status();
         }
         if !pw_link_exists(&output_fl, &sink_fr) {
-            let _ = std::process::Command::new("pw-link")
+            let _ = pw_link()
                 .args(["-w", &output_fl, &sink_fr])
                 .status();
         }

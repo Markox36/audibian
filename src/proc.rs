@@ -19,6 +19,20 @@ use std::sync::Mutex;
 
 use log::warn;
 
+/// `pw-link` that gives up after 5 s. It can block forever on a busy graph, and
+/// one stuck child keeps the systemd unit active after Audibian quits, so the
+/// next start does nothing. `timeout` enforces the limit even without us.
+pub fn pw_link() -> Command {
+    bounded("5", "pw-link")
+}
+
+/// `program` under coreutils `timeout`: SIGTERM after `secs`, SIGKILL 1 s later.
+fn bounded(secs: &str, program: &str) -> Command {
+    let mut cmd = Command::new("timeout");
+    cmd.args(["-k", "1", secs, program]);
+    cmd
+}
+
 /// Children spawned via [`CommandExt::spawn_detached`] that have not exited yet.
 static PENDING: Mutex<Vec<Child>> = Mutex::new(Vec::new());
 
@@ -77,6 +91,21 @@ mod tests {
                 zombie && ours
             })
             .count()
+    }
+
+    #[test]
+    fn bounded_kills_a_stuck_child_and_keeps_the_exit_status() {
+        let start = std::time::Instant::now();
+        // Ignores SIGTERM, so only the SIGKILL fallback can end it.
+        let stuck = bounded("0.1", "sh")
+            .args(["-c", "trap '' TERM; while :; do sleep 0.05; done"])
+            .status()
+            .unwrap();
+        assert!(!stuck.success());
+        assert!(start.elapsed().as_secs() < 5);
+
+        let failed = bounded("5", "sh").args(["-c", "exit 3"]).status().unwrap();
+        assert_eq!(failed.code(), Some(3));
     }
 
     #[test]
