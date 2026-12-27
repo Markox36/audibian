@@ -1,6 +1,6 @@
 [package]
 name = "audibian"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Audio manager for Debian — patchbay, mixer, EQ and profiles over PipeWire"
 license = "GPL-3.0"

@@ -393,6 +393,26 @@ a second real instance competes for the PipeWire graph and leaves duplicate
 
 ## Changelog
 
+### v0.3.0
+
+- **New interface**: foldable sidebar instead of the top tabs and status bar,
+  new palette, and every screen restyled.
+- **Per-channel effects**: noise suppression, gate, parametric EQ and VST3
+  plugins in one chain per strip. Built-in effects can be added and removed.
+- **Audibian Denoiser**: separate VST3 plugin that learns the background noise
+  (built from source with `make denoiser-vst3`, not in the AppImage).
+- Matrix: applications by outputs, with a per-port advanced view, search and
+  an option to show virtual nodes.
+- Mixer: a level knob per send, collapsible channels, pinned master and meters
+  down to -60 dB.
+- Profiles: rename, duplicate and update; the startup profile is now applied.
+- Soundboard: pad colours, keyboard keys and progress bar.
+- Settings: forced PipeWire quantum and sample rate, and autostart.
+- GPU rendering and lighter metering.
+- Fixes: EQ and noise suppression now load, soundboard playback no longer
+  starts muted, configuration is saved atomically, and quitting cleans up its
+  audio processes.
+
 ### v0.2.0
 
 - **Native VST3 hosting**: MIDI plugins now run in-process via the `vst3-host`

@@ -1,6 +1,6 @@
 # Maintainer: Markox36 <kenabotai@outlook.com>
 pkgname=audibian
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Audio manager for PipeWire — patchbay, mixer, EQ and profiles"
 arch=('x86_64')
